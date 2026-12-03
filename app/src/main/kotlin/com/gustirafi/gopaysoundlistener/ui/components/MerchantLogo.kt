@@ -130,34 +130,12 @@ fun MerchantLogo(
 
 @Composable
 fun PaySoundAppLogo(size: Dp = 36.dp) {
-    Box(
+    Image(
+        painter = painterResource(id = R.drawable.logo_dentinq),
+        contentDescription = "dentinq",
+        contentScale = ContentScale.Crop,
         modifier = Modifier
             .size(size)
             .clip(RoundedCornerShape(10.dp))
-            .background(
-                Brush.linearGradient(
-                    colors = listOf(Color(0xFF0F766E), Color(0xFF14B8A6))
-                )
-            ),
-        contentAlignment = Alignment.Center
-    ) {
-        Canvas(modifier = Modifier.fillMaxSize().padding(7.dp)) {
-            val w = this.size.width
-            val h = this.size.height
-            val barW = w * 0.14f
-            val bars = listOf(0.45f, 0.85f, 1.0f, 0.70f, 0.45f)
-            val step = (w - barW * bars.size) / (bars.size - 1)
-            bars.forEachIndexed { idx, ratio ->
-                val bh = h * ratio
-                val x = idx * (barW + step)
-                val y = (h - bh) / 2f
-                drawRoundRect(
-                    color = if (idx == 2) Color(0xFFCCFBF1) else Color.White,
-                    topLeft = Offset(x, y),
-                    size = Size(barW, bh),
-                    cornerRadius = CornerRadius(barW / 2f, barW / 2f)
-                )
-            }
-        }
-    }
+    )
 }
