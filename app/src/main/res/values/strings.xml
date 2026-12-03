@@ -69,7 +69,7 @@
     <string name="language_english">English</string>
 
     <!-- Home Screen -->
-    <string name="home_welcome">Welcome</string>
+    <string name="home_tagline">Payment has a sound.</string>
     <string name="home_status_permissions_cd">Status &amp; Permissions</string>
     <string name="home_today_income">TODAY\'S INCOME</string>
     <string name="home_playing">Playing...</string>
