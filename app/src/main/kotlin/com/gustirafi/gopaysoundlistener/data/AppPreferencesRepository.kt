@@ -2,7 +2,9 @@ package com.gustirafi.gopaysoundlistener.data
 
 import android.content.Context
 import android.os.Build
+import com.gustirafi.gopaysoundlistener.R
 import com.gustirafi.gopaysoundlistener.parser.MerchantCatalog
+import com.gustirafi.gopaysoundlistener.ui.i18n.withAppLanguage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -12,7 +14,8 @@ import java.util.UUID
 
 class AppPreferencesRepository(context: Context) {
 
-    private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val appContext = context.applicationContext
+    private val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     private val secureRandom = SecureRandom()
 
     private val _appMode = MutableStateFlow(loadAppMode())
@@ -122,15 +125,16 @@ class AppPreferencesRepository(context: Context) {
     }
 
     fun applyPairingCode(rawCode: String): Result<RelayConfig> {
+        val localized = appContext.withAppLanguage(_appLanguage.value)
         val cleaned = rawCode.trim()
         val parts = cleaned.split(":")
         if (parts.size != 2) {
-            return Result.failure(IllegalArgumentException("Format kode harus ROOM:PIN (contoh: PS-8F3K9A:482910)"))
+            return Result.failure(IllegalArgumentException(localized.getString(R.string.pairing_error_format)))
         }
         val room = parts[0].trim().uppercase()
         val pin = parts[1].trim()
         if (room.length < 4 || pin.length < 4) {
-            return Result.failure(IllegalArgumentException("Room ID atau PIN terlalu pendek"))
+            return Result.failure(IllegalArgumentException(localized.getString(R.string.pairing_error_short)))
         }
         val updated = _relayConfig.value.copy(roomId = room, pin = pin)
         saveRelayConfig(updated)

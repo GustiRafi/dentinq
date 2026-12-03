@@ -16,6 +16,7 @@ import com.gustirafi.gopaysoundlistener.MainActivity
 import com.gustirafi.gopaysoundlistener.PaySoundApplication
 import com.gustirafi.gopaysoundlistener.R
 import com.gustirafi.gopaysoundlistener.data.RelayConnectionState
+import com.gustirafi.gopaysoundlistener.ui.i18n.withAppLanguage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -24,6 +25,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 class SpeakerRelayService : Service() {
@@ -62,7 +64,10 @@ class SpeakerRelayService : Service() {
 
         stateJob?.cancel()
         stateJob = serviceScope.launch {
-            app.relayManager.connectionState.collect { state ->
+            combine(
+                app.relayManager.connectionState,
+                app.prefsRepo.appLanguage
+            ) { state, _ -> state }.collect { state ->
                 val roomId = app.prefsRepo.relayConfig.value.roomId
                 val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
                 nm.notify(NOTIFICATION_ID, buildNotification(state, roomId))
@@ -88,12 +93,14 @@ class SpeakerRelayService : Service() {
     }
 
     private fun createNotificationChannel() {
+        val app = application as PaySoundApplication
+        val localized = withAppLanguage(app.prefsRepo.appLanguage.value)
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "Mode Speaker Aktif",
+            localized.getString(R.string.service_channel_name),
             NotificationManager.IMPORTANCE_LOW
         ).apply {
-            description = "Menjaga koneksi internet agar suara pembayaran dapat diterima saat layar mati"
+            description = localized.getString(R.string.service_channel_desc)
             setShowBadge(false)
         }
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -101,6 +108,9 @@ class SpeakerRelayService : Service() {
     }
 
     private fun buildNotification(state: RelayConnectionState, roomId: String): Notification {
+        val app = application as PaySoundApplication
+        val localized = withAppLanguage(app.prefsRepo.appLanguage.value)
+
         val openIntent = PendingIntent.getActivity(
             this,
             0,
@@ -116,19 +126,19 @@ class SpeakerRelayService : Service() {
         )
 
         val statusText = when (state) {
-            RelayConnectionState.Connected -> "Terhubung • Room $roomId siap menerima suara"
-            RelayConnectionState.Connecting -> "Menghubungkan ke relay ($roomId)..."
-            RelayConnectionState.Disconnected -> "Terputus • Menunggu jaringan"
-            is RelayConnectionState.Error -> "Gangguan relay: ${state.message}"
+            RelayConnectionState.Connected -> localized.getString(R.string.service_notif_connected, roomId)
+            RelayConnectionState.Connecting -> localized.getString(R.string.service_notif_connecting, roomId)
+            RelayConnectionState.Disconnected -> localized.getString(R.string.service_notif_disconnected)
+            is RelayConnectionState.Error -> localized.getString(R.string.service_notif_error, state.message)
         }
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher)
-            .setContentTitle("PaySound Speaker Aktif")
+            .setContentTitle(localized.getString(R.string.service_notif_title))
             .setContentText(statusText)
             .setOngoing(true)
             .setContentIntent(openIntent)
-            .addAction(0, "Hentikan", stopIntent)
+            .addAction(0, localized.getString(R.string.action_stop), stopIntent)
             .build()
     }
 

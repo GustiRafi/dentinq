@@ -270,4 +270,26 @@
     <string name="simulate_amount_label">Nominal (Rp)</string>
     <string name="simulate_raw_text">Simulasi pembayaran masuk sebesar %1$s</string>
     <string name="simulate_sent_to_speaker">Simulasi dikirim ke Speaker</string>
+
+    <!-- Pairing Validation Errors -->
+    <string name="pairing_error_format">Format kode harus ROOM:PIN (contoh: PS-8F3K9A:482910)</string>
+    <string name="pairing_error_short">Room ID atau PIN terlalu pendek</string>
+
+    <!-- Speaker Foreground Service -->
+    <string name="service_channel_name">Mode Speaker Aktif</string>
+    <string name="service_channel_desc">Menjaga koneksi internet agar suara pembayaran dapat diterima saat layar mati</string>
+    <string name="service_notif_title">PaySound Speaker Aktif</string>
+    <string name="service_notif_connected">Terhubung • Room %1$s siap menerima suara</string>
+    <string name="service_notif_connecting">Menghubungkan ke relay (%1$s)...</string>
+    <string name="service_notif_disconnected">Terputus • Menunggu jaringan</string>
+    <string name="service_notif_error">Gangguan relay: %1$s</string>
+
+    <!-- TTS Voices & Errors -->
+    <string name="tts_voice_soft">Suara %1$d (Halus)</string>
+    <string name="tts_voice_firm">Suara %1$d (Tegas)</string>
+    <string name="tts_voice_hd">Suara %1$d (HD Online)</string>
+    <string name="tts_voice_default">Suara Indonesia %1$d</string>
+    <string name="tts_voice_online"> • Online</string>
+    <string name="tts_voice_offline"> • Offline</string>
+    <string name="tts_init_error">Gagal inisialisasi mesin TTS (kode %1$d)</string>
 </resources>

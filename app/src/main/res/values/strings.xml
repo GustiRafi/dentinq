@@ -270,4 +270,26 @@
     <string name="simulate_amount_label">Amount (Rp)</string>
     <string name="simulate_raw_text">Simulated incoming payment of %1$s</string>
     <string name="simulate_sent_to_speaker">Simulation sent to Speaker</string>
+
+    <!-- Pairing Validation Errors -->
+    <string name="pairing_error_format">Code format must be ROOM:PIN (example: PS-8F3K9A:482910)</string>
+    <string name="pairing_error_short">Room ID or PIN is too short</string>
+
+    <!-- Speaker Foreground Service -->
+    <string name="service_channel_name">Active Speaker Mode</string>
+    <string name="service_channel_desc">Keeps internet connection active so payment audio can be received when the screen is off</string>
+    <string name="service_notif_title">PaySound Speaker Active</string>
+    <string name="service_notif_connected">Connected • Room %1$s ready to receive audio</string>
+    <string name="service_notif_connecting">Connecting to relay (%1$s)...</string>
+    <string name="service_notif_disconnected">Disconnected • Waiting for network</string>
+    <string name="service_notif_error">Relay error: %1$s</string>
+
+    <!-- TTS Voices & Errors -->
+    <string name="tts_voice_soft">Voice %1$d (Soft)</string>
+    <string name="tts_voice_firm">Voice %1$d (Firm)</string>
+    <string name="tts_voice_hd">Voice %1$d (HD Online)</string>
+    <string name="tts_voice_default">Indonesian Voice %1$d</string>
+    <string name="tts_voice_online"> • Online</string>
+    <string name="tts_voice_offline"> • Offline</string>
+    <string name="tts_init_error">Failed to initialize TTS engine (code %1$d)</string>
 </resources>

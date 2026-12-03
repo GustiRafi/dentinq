@@ -8,6 +8,7 @@ import android.os.LocaleList
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -53,6 +54,8 @@ fun Context.withAppLanguage(language: AppLanguage): Context {
     return LocalizedContextWrapper(this, localized.resources)
 }
 
+val LocalAppLanguage = staticCompositionLocalOf { AppLanguage.SYSTEM }
+
 @Composable
 fun ProvideAppLanguage(
     language: AppLanguage,
@@ -64,6 +67,7 @@ fun ProvideAppLanguage(
         baseContext.withAppLanguage(language)
     }
     CompositionLocalProvider(
+        LocalAppLanguage provides language,
         LocalContext provides localizedContext,
         LocalConfiguration provides localizedContext.resources.configuration,
         content = content

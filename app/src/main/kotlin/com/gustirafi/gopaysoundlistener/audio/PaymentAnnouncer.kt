@@ -17,6 +17,7 @@ import com.gustirafi.gopaysoundlistener.data.AudioConfig
 import com.gustirafi.gopaysoundlistener.data.ChimeSoundOption
 import com.gustirafi.gopaysoundlistener.data.PaymentEvent
 import com.gustirafi.gopaysoundlistener.data.TtsVoiceOption
+import com.gustirafi.gopaysoundlistener.ui.i18n.withAppLanguage
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -93,6 +94,11 @@ class PaymentAnnouncer(
 
     init {
         initTts()
+        scope.launch {
+            prefsRepo.appLanguage.collect {
+                tts?.let { refreshAvailableVoices(it) }
+            }
+        }
         scope.launch {
             for (request in queue) {
                 if (request.isPreview && request.previewGen != previewGeneration.get()) {
@@ -301,7 +307,8 @@ class PaymentAnnouncer(
                 }
                 if (!initDeferred.isCompleted) initDeferred.complete(true)
             } else {
-                _ttsStatus.value = TtsStatus.Error("Gagal inisialisasi mesin TTS (kode $status)")
+                val localized = context.withAppLanguage(prefsRepo.appLanguage.value)
+                _ttsStatus.value = TtsStatus.Error(localized.getString(R.string.tts_init_error, status))
                 if (!initDeferred.isCompleted) initDeferred.complete(false)
             }
         }
@@ -329,14 +336,19 @@ class PaymentAnnouncer(
     }
 
     private fun buildFriendlyVoiceName(voice: Voice, index: Int): String {
+        val localized = context.withAppLanguage(prefsRepo.appLanguage.value)
         val lower = voice.name.lowercase(Locale.ROOT)
         val tag = when {
-            lower.contains("idc") || lower.contains("female") -> "Suara $index (Halus)"
-            lower.contains("idd") || lower.contains("male") -> "Suara $index (Tegas)"
-            lower.contains("network") -> "Suara $index (HD Online)"
-            else -> "Suara Indonesia $index"
+            lower.contains("idc") || lower.contains("female") -> localized.getString(R.string.tts_voice_soft, index)
+            lower.contains("idd") || lower.contains("male") -> localized.getString(R.string.tts_voice_firm, index)
+            lower.contains("network") -> localized.getString(R.string.tts_voice_hd, index)
+            else -> localized.getString(R.string.tts_voice_default, index)
         }
-        val suffix = if (voice.isNetworkConnectionRequired) " • Online" else " • Offline"
+        val suffix = if (voice.isNetworkConnectionRequired) {
+            localized.getString(R.string.tts_voice_online)
+        } else {
+            localized.getString(R.string.tts_voice_offline)
+        }
         return "$tag$suffix"
     }
 

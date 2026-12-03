@@ -46,6 +46,8 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.gustirafi.gopaysoundlistener.ui.i18n.LocalAppLanguage
+import com.gustirafi.gopaysoundlistener.ui.i18n.ProvideAppLanguage
 
 val LimePrimary = Color(0xFF7AB51D)
 val LimeHero = Color(0xFFD5EFA6)
@@ -361,6 +363,7 @@ fun CleanBottomSheet(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val currentLanguage = LocalAppLanguage.current
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
@@ -373,9 +376,12 @@ fun CleanBottomSheet(
             BottomSheetDefaults.DragHandle(
                 color = MaterialTheme.colorScheme.outlineVariant
             )
-        },
-        content = content
-    )
+        }
+    ) {
+        ProvideAppLanguage(language = currentLanguage) {
+            content()
+        }
+    }
 }
 
 @Composable
