@@ -144,7 +144,7 @@ fun PairingSectionCard(
 
     val isConnected = connectionState is RelayConnectionState.Connected
     var isEditingSpeakerCode by remember { mutableStateOf(false) }
-    var speakerCodeInput by remember { mutableStateOf("") }
+    var speakerCodeInput by remember(relayConfig.pairingCode) { mutableStateOf(relayConfig.pairingCode) }
     var speakerCodeError by remember { mutableStateOf<String?>(null) }
 
     CleanCard(modifier = Modifier.fillMaxWidth()) {
@@ -390,7 +390,7 @@ fun PairingSectionCard(
                             style = MaterialTheme.typography.bodySmall,
                             color = extraColors.errorColor
                         )
-                    } else if (connectionState is RelayConnectionState.Error) {
+                    } else if (relayConfig.isPaired && connectionState is RelayConnectionState.Error) {
                         Text(
                             text = connectionState.message,
                             style = MaterialTheme.typography.bodySmall,
@@ -398,7 +398,9 @@ fun PairingSectionCard(
                         )
                     }
 
-                    val isConnecting = connectionState is RelayConnectionState.Connecting
+                    val isConnecting = connectionState is RelayConnectionState.Connecting &&
+                        relayConfig.isPaired &&
+                        speakerCodeInput.isNotBlank()
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -416,7 +418,7 @@ fun PairingSectionCard(
                             }
                         }
                         Button(
-                            enabled = !isConnecting,
+                            enabled = speakerCodeInput.isNotBlank() && !isConnecting,
                             onClick = {
                                 onApplyPairingCode(speakerCodeInput)
                                     .onSuccess {

@@ -44,7 +44,7 @@ class PaySoundApplication : Application() {
         appScope.launch {
             combine(prefsRepo.appMode, prefsRepo.relayConfig) { mode, relay ->
                 mode to relay
-            }.collect { (mode, _) ->
+            }.collect { (mode, relay) ->
                 when (mode) {
                     AppMode.SINGLE_DEVICE -> {
                         if (SpeakerRelayService.isRunning.value) {
@@ -59,7 +59,14 @@ class PaySoundApplication : Application() {
                         relayManager.start(subscribeToPayments = false)
                     }
                     AppMode.SPEAKER_ONLY -> {
-                        runCatching { SpeakerRelayService.start(this@PaySoundApplication) }
+                        if (relay.isPaired) {
+                            runCatching { SpeakerRelayService.start(this@PaySoundApplication) }
+                        } else {
+                            if (SpeakerRelayService.isRunning.value) {
+                                runCatching { SpeakerRelayService.stop(this@PaySoundApplication) }
+                            }
+                            relayManager.stop()
+                        }
                     }
                 }
             }

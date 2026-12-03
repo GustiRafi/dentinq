@@ -50,10 +50,13 @@ class AppPreferencesRepository(context: Context) {
     }
 
     fun setAppMode(mode: AppMode) {
+        val previous = _appMode.value
         prefs.edit().putString(KEY_APP_MODE, mode.name).apply()
         _appMode.value = mode
         if (mode == AppMode.LISTENER_ONLY && !_relayConfig.value.isPaired) {
             generateNewPairing()
+        } else if (mode == AppMode.SPEAKER_ONLY && previous != AppMode.SPEAKER_ONLY) {
+            saveRelayConfig(_relayConfig.value.copy(roomId = "", pin = ""))
         }
     }
 
@@ -123,7 +126,9 @@ class AppPreferencesRepository(context: Context) {
         val roomSuffix = buildString(6) {
             repeat(6) { append(chars[secureRandom.nextInt(chars.length)]) }
         }
-        val pin = (100000 + secureRandom.nextInt(900000)).toString()
+        val pin = buildString(8) {
+            repeat(8) { append(secureRandom.nextInt(10)) }
+        }
         return "PS-$roomSuffix" to pin
     }
 

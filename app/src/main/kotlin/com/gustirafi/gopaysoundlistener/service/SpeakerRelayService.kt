@@ -47,6 +47,10 @@ class SpeakerRelayService : Service() {
         }
 
         val app = application as PaySoundApplication
+        if (!app.prefsRepo.relayConfig.value.isPaired) {
+            stopSelfCleanly()
+            return START_NOT_STICKY
+        }
         val notification = buildNotification(app.relayManager.connectionState.value, app.prefsRepo.relayConfig.value.roomId)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
