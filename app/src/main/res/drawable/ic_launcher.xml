@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <path android:pathData="M28,10 L80,10 C90,10 98,18 98,28 L98,80 C98,90 90,98 80,98 L28,98 C18,98 10,90 10,80 L10,28 C10,18 18,10 28,10 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="98"
+                android:endY="98"
+                android:startX="10"
+                android:startY="10"
+                android:type="linear">
+                <item android:color="#0F766E" android:offset="0.0" />
+                <item android:color="#14B8A6" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Stylized soundwave + payment chime bars -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M31,46 C33.2,46 35,47.8 35,50 L35,58 C35,60.2 33.2,62 31,62 C28.8,62 27,60.2 27,58 L27,50 C27,47.8 28.8,46 31,46 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M43,35 C45.2,35 47,36.8 47,39 L47,69 C47,71.2 45.2,73 43,73 C40.8,73 39,71.2 39,69 L39,39 C39,36.8 40.8,35 43,35 Z" />
+    <path
+        android:fillColor="#CCFBF1"
+        android:pathData="M55,27 C57.2,27 59,28.8 59,31 L59,77 C59,79.2 57.2,81 55,81 C52.8,81 51,79.2 51,77 L51,31 C51,28.8 52.8,27 55,27 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M67,38 C69.2,38 71,39.8 71,42 L71,66 C71,68.2 69.2,70 67,70 C64.8,70 63,68.2 63,66 L63,42 C63,39.8 64.8,38 67,38 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M79,46 C81.2,46 83,47.8 83,50 L83,58 C83,60.2 81.2,62 79,62 C76.8,62 75,60.2 75,58 L75,50 C75,47.8 76.8,46 79,46 Z" />
+</vector>
