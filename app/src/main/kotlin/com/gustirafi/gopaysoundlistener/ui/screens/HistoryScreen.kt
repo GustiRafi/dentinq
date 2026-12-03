@@ -15,24 +15,22 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.filled.AddCircleOutline
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.NotificationsNone
+import androidx.compose.material.icons.outlined.SearchOff
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -48,15 +46,21 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.gustirafi.gopaysoundlistener.NotificationLog
 import com.gustirafi.gopaysoundlistener.audio.PlaybackState
 import com.gustirafi.gopaysoundlistener.data.DeliveryStatus
 import com.gustirafi.gopaysoundlistener.data.PaymentEvent
+import com.gustirafi.gopaysoundlistener.parser.PaymentNotificationParser
 import com.gustirafi.gopaysoundlistener.ui.components.MerchantLogo
 import com.gustirafi.gopaysoundlistener.ui.theme.AmberWarning
 import com.gustirafi.gopaysoundlistener.ui.theme.CleanCard
 import com.gustirafi.gopaysoundlistener.ui.theme.EmptyStateView
 import com.gustirafi.gopaysoundlistener.ui.theme.GreenSuccess
+import com.gustirafi.gopaysoundlistener.ui.theme.LimeDeep
+import com.gustirafi.gopaysoundlistener.ui.theme.LimeHero
+import com.gustirafi.gopaysoundlistener.ui.theme.LimeSoft
+import com.gustirafi.gopaysoundlistener.ui.theme.PositiveGreen
 import com.gustirafi.gopaysoundlistener.ui.theme.RedError
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -66,6 +70,8 @@ import java.util.Locale
 fun HistoryScreen(
     events: List<PaymentEvent>,
     rawLogs: List<NotificationLog.Entry>,
+    todayCount: Int,
+    todayTotalAmount: Long,
     monitoredPackages: Set<String>,
     playbackState: PlaybackState,
     onReplaySound: (PaymentEvent) -> Unit,
@@ -74,8 +80,18 @@ fun HistoryScreen(
     onMonitorPackage: (String) -> Unit
 ) {
     var tabIndex by remember { mutableIntStateOf(0) }
-    val timeFmt = remember { SimpleDateFormat("HH:mm • dd MMM", Locale("id", "ID")) }
+    var txQuery by remember { mutableStateOf("") }
+    val timeFmt = remember { SimpleDateFormat("HH:mm", Locale("id", "ID")) }
     val rawTimeFmt = remember { SimpleDateFormat("HH:mm:ss", Locale.getDefault()) }
+
+    val filteredEvents = remember(events, txQuery) {
+        if (txQuery.isBlank()) events
+        else events.filter {
+            it.merchantName.contains(txQuery, ignoreCase = true) ||
+                it.formattedAmount.contains(txQuery, ignoreCase = true) ||
+                it.rawText.contains(txQuery, ignoreCase = true)
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -84,6 +100,7 @@ fun HistoryScreen(
             .padding(top = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        // Header + Hapus pill
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -91,25 +108,37 @@ fun HistoryScreen(
         ) {
             Text(
                 text = "Riwayat",
-                style = MaterialTheme.typography.headlineSmall,
+                fontSize = 26.sp,
                 fontWeight = FontWeight.ExtraBold
             )
-            if (tabIndex == 0 && events.isNotEmpty()) {
-                TextButton(onClick = onClearHistory) {
-                    Icon(Icons.Default.DeleteSweep, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text("Hapus")
-                }
-            } else if (tabIndex == 1 && rawLogs.isNotEmpty()) {
-                TextButton(onClick = onClearRawLogs) {
-                    Icon(Icons.Default.DeleteSweep, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text("Bersihkan")
+            val canClear = (tabIndex == 0 && events.isNotEmpty()) || (tabIndex == 1 && rawLogs.isNotEmpty())
+            if (canClear) {
+                Surface(
+                    onClick = { if (tabIndex == 0) onClearHistory() else onClearRawLogs() },
+                    shape = RoundedCornerShape(999.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.DeleteSweep,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = if (tabIndex == 0) "Hapus" else "Bersihkan",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
                 }
             }
         }
 
-        // Clean Segmented Tab Switcher
+        // Soft Segmented Tab Switcher
         Surface(
             shape = RoundedCornerShape(14.dp),
             color = MaterialTheme.colorScheme.surfaceVariant,
@@ -121,7 +150,7 @@ fun HistoryScreen(
                     .padding(4.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                listOf("Pembayaran (${events.size})", "Semua Notif (${rawLogs.size})").forEachIndexed { idx, label ->
+                listOf("Transaksi (${events.size})", "Log Notifikasi (${rawLogs.size})").forEachIndexed { idx, label ->
                     val selected = tabIndex == idx
                     Surface(
                         onClick = { tabIndex = idx },
@@ -138,7 +167,7 @@ fun HistoryScreen(
                                 text = label,
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -147,27 +176,92 @@ fun HistoryScreen(
         }
 
         if (tabIndex == 0) {
-            if (events.isEmpty()) {
+            // Total Hari Ini Lime Summary Banner
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                color = LimeSoft
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column {
+                        Text(
+                            text = "Total Hari Ini",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = PositiveGreen,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = PaymentNotificationParser.formatRupiah(todayTotalAmount),
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = Color(0xFF111827)
+                        )
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = LimeHero
+                    ) {
+                        Text(
+                            text = "$todayCount Masuk",
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = LimeDeep
+                        )
+                    }
+                }
+            }
+
+            SoftSearchBar(
+                value = txQuery,
+                onValueChange = { txQuery = it },
+                placeholder = "Cari riwayat transaksi..."
+            )
+
+            if (filteredEvents.isEmpty()) {
                 EmptyStateView(
-                    icon = Icons.AutoMirrored.Outlined.ReceiptLong,
-                    title = "Belum Ada Pembayaran",
-                    subtitle = "Transaksi yang terdeteksi atau diterima dari HP Listener akan tampil di sini.",
+                    icon = if (txQuery.isNotBlank()) Icons.Outlined.SearchOff else Icons.AutoMirrored.Outlined.ReceiptLong,
+                    title = if (txQuery.isNotBlank()) "Transaksi Tidak Ditemukan" else "Belum Ada Pembayaran",
+                    subtitle = if (txQuery.isNotBlank()) {
+                        "Tidak ada transaksi yang cocok dengan '$txQuery'."
+                    } else {
+                        "Transaksi yang terdeteksi atau diterima dari HP Listener akan tampil di sini."
+                    },
                     modifier = Modifier.fillMaxSize()
                 )
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(bottom = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    items(events, key = { it.eventId }) { event ->
+                    item {
+                        Text(
+                            text = "Hari Ini",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(top = 2.dp, bottom = 2.dp)
+                        )
+                    }
+                    items(filteredEvents, key = { it.eventId }) { event ->
                         val isPlayingThis = playbackState is PlaybackState.Playing &&
                             playbackState.eventId == event.eventId
-                        PaymentEventCard(
+                        PaymentEventRow(
                             event = event,
                             timeLabel = timeFmt.format(Date(event.timestamp)),
                             isPlaying = isPlayingThis,
                             onReplaySound = { onReplaySound(event) }
+                        )
+                        HorizontalDivider(
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                            modifier = Modifier.padding(top = 6.dp)
                         )
                     }
                 }
@@ -185,14 +279,10 @@ fun HistoryScreen(
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(
+                SoftSearchBar(
                     value = pkgFilter,
                     onValueChange = { pkgFilter = it },
-                    placeholder = { Text("Cari aplikasi atau isi notifikasi...") },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                    singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    placeholder = "Cari aplikasi atau isi notifikasi..."
                 )
 
                 if (filteredLogs.isEmpty()) {
@@ -204,72 +294,72 @@ fun HistoryScreen(
                     )
                 } else {
                     LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    items(filteredLogs) { entry ->
-                        val alreadyMonitored = entry.pkg in monitoredPackages
-                        CleanCard(
-                            modifier = Modifier.fillMaxWidth(),
-                            cornerRadius = 14.dp
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(12.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(bottom = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(filteredLogs) { entry ->
+                            val alreadyMonitored = entry.pkg in monitoredPackages
+                            CleanCard(
+                                modifier = Modifier.fillMaxWidth(),
+                                cornerRadius = 14.dp
                             ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
+                                Column(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
-                                    Text(
-                                        text = "[${rawTimeFmt.format(Date(entry.timestamp))}] ${entry.pkg}",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontFamily = FontFamily.Monospace,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.weight(1f),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    entry.matchedMerchant?.let { merchant ->
-                                        Surface(
-                                            shape = RoundedCornerShape(6.dp),
-                                            color = GreenSuccess.copy(alpha = 0.12f)
-                                        ) {
-                                            Text(
-                                                text = merchant,
-                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = GreenSuccess
-                                            )
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = "[${rawTimeFmt.format(Date(entry.timestamp))}] ${entry.pkg}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontFamily = FontFamily.Monospace,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.weight(1f),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        entry.matchedMerchant?.let { merchant ->
+                                            Surface(
+                                                shape = RoundedCornerShape(6.dp),
+                                                color = GreenSuccess.copy(alpha = 0.12f)
+                                            ) {
+                                                Text(
+                                                    text = merchant,
+                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = GreenSuccess
+                                                )
+                                            }
                                         }
                                     }
-                                }
-                                entry.title?.let {
-                                    Text(it, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
-                                }
-                                (entry.bigText ?: entry.text)?.let {
-                                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                                if (!alreadyMonitored) {
-                                    OutlinedButton(
-                                        onClick = {
-                                            onMonitorPackage(entry.pkg)
-                                            Toast.makeText(context, "${entry.pkg} ditambahkan", Toast.LENGTH_SHORT).show()
-                                        },
-                                        shape = RoundedCornerShape(10.dp),
-                                        modifier = Modifier.align(Alignment.End)
-                                    ) {
-                                        Icon(Icons.Default.AddCircleOutline, contentDescription = null, modifier = Modifier.size(16.dp))
-                                        Spacer(Modifier.width(4.dp))
-                                        Text("Pantau App Ini")
+                                    entry.title?.let {
+                                        Text(it, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+                                    }
+                                    (entry.bigText ?: entry.text)?.let {
+                                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    if (!alreadyMonitored) {
+                                        OutlinedButton(
+                                            onClick = {
+                                                onMonitorPackage(entry.pkg)
+                                                Toast.makeText(context, "${entry.pkg} ditambahkan", Toast.LENGTH_SHORT).show()
+                                            },
+                                            shape = RoundedCornerShape(10.dp),
+                                            modifier = Modifier.align(Alignment.End)
+                                        ) {
+                                            Icon(Icons.Default.AddCircleOutline, contentDescription = null, modifier = Modifier.size(16.dp))
+                                            Spacer(Modifier.width(4.dp))
+                                            Text("Pantau App Ini")
+                                        }
                                     }
                                 }
                             }
                         }
                     }
-                }
                 }
             }
         }
@@ -277,134 +367,88 @@ fun HistoryScreen(
 }
 
 @Composable
-private fun PaymentEventCard(
+private fun PaymentEventRow(
     event: PaymentEvent,
     timeLabel: String,
     isPlaying: Boolean,
     onReplaySound: () -> Unit
 ) {
-    val statusColor = when (event.deliveryStatus) {
-        DeliveryStatus.LOCAL_ONLY,
-        DeliveryStatus.SENT,
-        DeliveryStatus.RECEIVED_REMOTE -> GreenSuccess
-        DeliveryStatus.PENDING -> AmberWarning
-        DeliveryStatus.FAILED -> RedError
-    }
-
-    CleanCard(
-        modifier = Modifier.fillMaxWidth(),
-        cornerRadius = 16.dp,
-        containerColor = if (isPlaying) {
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.40f)
-        } else {
-            MaterialTheme.colorScheme.surface
-        }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(if (isPlaying) LimeSoft.copy(alpha = 0.7f) else Color.Transparent)
+            .padding(vertical = 6.dp, horizontal = if (isPlaying) 8.dp else 0.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            MerchantLogo(
-                merchantId = event.merchantId,
-                displayName = event.merchantName,
-                size = 42.dp,
-                cornerRadius = 12.dp
+        MerchantLogo(
+            merchantId = event.merchantId,
+            displayName = event.merchantName,
+            size = 42.dp,
+            cornerRadius = 999.dp
+        )
+
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = event.merchantName,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
-
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = event.merchantName,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = event.formattedAmount.ifBlank { "-" },
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-
-                if (event.rawText.isNotBlank()) {
-                    Text(
-                        text = event.rawText,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Surface(
-                        shape = RoundedCornerShape(6.dp),
-                        color = statusColor.copy(alpha = 0.12f)
-                    ) {
-                        Text(
-                            text = event.deliveryStatus.label,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = statusColor,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                    Text(
-                        text = timeLabel,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    if (isPlaying) {
-                        Surface(
-                            shape = RoundedCornerShape(999.dp),
-                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
-                        ) {
-                            Text(
-                                text = "Memutar...",
-                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
-                }
-            }
-
-            IconButton(
-                onClick = onReplaySound,
-                modifier = if (isPlaying) {
-                    Modifier
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f))
-                } else {
-                    Modifier
-                }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Icon(
-                    imageVector = if (isPlaying) {
-                        Icons.Default.GraphicEq
-                    } else {
-                        Icons.AutoMirrored.Filled.VolumeUp
-                    },
-                    contentDescription = "Putar Ulang Suara",
-                    tint = MaterialTheme.colorScheme.primary
+                val sub = buildString {
+                    append(timeLabel)
+                    append(" • ")
+                    append(
+                        when {
+                            isPlaying -> "Memutar..."
+                            event.deliveryStatus == DeliveryStatus.FAILED -> "Gagal Kirim"
+                            event.deliveryStatus == DeliveryStatus.PENDING -> "Mengirim..."
+                            event.deliveryStatus == DeliveryStatus.RECEIVED_REMOTE -> "Dari Listener"
+                            else -> "Dibacakan"
+                        }
+                    )
+                }
+                val subColor = when {
+                    isPlaying -> MaterialTheme.colorScheme.primary
+                    event.deliveryStatus == DeliveryStatus.FAILED -> RedError
+                    event.deliveryStatus == DeliveryStatus.PENDING -> AmberWarning
+                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                }
+                Text(
+                    text = sub,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = subColor,
+                    fontWeight = if (isPlaying) FontWeight.SemiBold else FontWeight.Normal
                 )
             }
+        }
+
+        Text(
+            text = event.formattedAmount.takeIf { it.isNotBlank() }?.let { "+$it" } ?: "-",
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Bold,
+            color = PositiveGreen
+        )
+
+        IconButton(
+            onClick = onReplaySound,
+            modifier = Modifier
+                .size(36.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(if (isPlaying) LimeHero else MaterialTheme.colorScheme.surfaceVariant)
+        ) {
+            Icon(
+                imageVector = if (isPlaying) Icons.Default.GraphicEq else Icons.Default.PlayArrow,
+                contentDescription = "Putar Ulang Suara",
+                tint = if (isPlaying) LimeDeep else MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(18.dp)
+            )
         }
     }
 }
