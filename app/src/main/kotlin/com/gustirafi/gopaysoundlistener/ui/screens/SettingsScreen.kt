@@ -21,11 +21,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.AudioFile
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.RecordVoiceOver
+import androidx.compose.material.icons.outlined.RecordVoiceOver
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -52,12 +55,14 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.gustirafi.gopaysoundlistener.audio.PlaybackState
 import com.gustirafi.gopaysoundlistener.data.AudioConfig
 import com.gustirafi.gopaysoundlistener.data.ChimeSoundOption
 import com.gustirafi.gopaysoundlistener.data.FilterConfig
 import com.gustirafi.gopaysoundlistener.data.RelayConfig
 import com.gustirafi.gopaysoundlistener.data.TtsVoiceOption
 import com.gustirafi.gopaysoundlistener.ui.theme.CleanCard
+import com.gustirafi.gopaysoundlistener.ui.theme.CompactEmptyStateRow
 import kotlin.math.roundToInt
 
 @Composable
@@ -66,6 +71,7 @@ fun SettingsScreen(
     filterConfig: FilterConfig,
     relayConfig: RelayConfig,
     availableVoices: List<TtsVoiceOption>,
+    playbackState: PlaybackState,
     onUpdateAudio: ((AudioConfig) -> AudioConfig) -> Unit,
     onUpdateFilter: ((FilterConfig) -> FilterConfig) -> Unit,
     onUpdateRelay: ((RelayConfig) -> RelayConfig) -> Unit,
@@ -144,19 +150,25 @@ fun SettingsScreen(
                     )
 
                     if (audioConfig.chimeEnabled) {
+                        fun selectAndPlayChime(option: ChimeSoundOption) {
+                            val hasCustomFile = !audioConfig.customChimeUri.isNullOrBlank()
+                            if (option == ChimeSoundOption.CUSTOM && !hasCustomFile) {
+                                customAudioPicker.launch(arrayOf("audio/*"))
+                            } else {
+                                onUpdateAudio { it.copy(chimeSound = option) }
+                                onPreviewChime(option, audioConfig.customChimeUri)
+                            }
+                        }
+
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             ChimeSoundOption.entries.forEach { option ->
                                 val selected = audioConfig.chimeSound == option
                                 val hasCustomFile = !audioConfig.customChimeUri.isNullOrBlank()
+                                val isPlayingThis = playbackState is PlaybackState.Playing &&
+                                    playbackState.chimeOption == option
+
                                 Surface(
-                                    onClick = {
-                                        if (option == ChimeSoundOption.CUSTOM && !hasCustomFile) {
-                                            customAudioPicker.launch(arrayOf("audio/*"))
-                                        } else {
-                                            onUpdateAudio { it.copy(chimeSound = option) }
-                                            onPreviewChime(option, audioConfig.customChimeUri)
-                                        }
-                                    },
+                                    onClick = { selectAndPlayChime(option) },
                                     shape = RoundedCornerShape(12.dp),
                                     color = if (selected) {
                                         MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
@@ -175,23 +187,34 @@ fun SettingsScreen(
                                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                                     ) {
                                         Icon(
-                                            imageVector = if (option == ChimeSoundOption.CUSTOM) {
-                                                Icons.Default.AudioFile
-                                            } else if (selected) {
-                                                Icons.Default.CheckCircle
-                                            } else {
-                                                Icons.Default.MusicNote
+                                            imageVector = when {
+                                                isPlayingThis -> Icons.Default.GraphicEq
+                                                option == ChimeSoundOption.CUSTOM -> Icons.Default.AudioFile
+                                                selected -> Icons.Default.CheckCircle
+                                                else -> Icons.Default.MusicNote
                                             },
                                             contentDescription = null,
-                                            tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            tint = if (selected || isPlayingThis) {
+                                                MaterialTheme.colorScheme.primary
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                            },
                                             modifier = Modifier.size(20.dp)
                                         )
                                         Column(modifier = Modifier.weight(1f)) {
-                                            Text(
-                                                text = option.label,
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold
-                                            )
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                            ) {
+                                                Text(
+                                                    text = option.label,
+                                                    style = MaterialTheme.typography.bodyMedium,
+                                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold
+                                                )
+                                                if (isPlayingThis) {
+                                                    PlayingBadge()
+                                                }
+                                            }
                                             Text(
                                                 text = if (option == ChimeSoundOption.CUSTOM && hasCustomFile) {
                                                     "File kustom terpasang"
@@ -208,11 +231,13 @@ fun SettingsScreen(
                                             }
                                         }
                                         if (option != ChimeSoundOption.CUSTOM || hasCustomFile) {
-                                            IconButton(
-                                                onClick = { onPreviewChime(option, audioConfig.customChimeUri) }
-                                            ) {
+                                            IconButton(onClick = { selectAndPlayChime(option) }) {
                                                 Icon(
-                                                    Icons.Default.PlayArrow,
+                                                    imageVector = if (isPlayingThis) {
+                                                        Icons.AutoMirrored.Filled.VolumeUp
+                                                    } else {
+                                                        Icons.Default.PlayArrow
+                                                    },
                                                     contentDescription = "Putar ${option.label}",
                                                     tint = MaterialTheme.colorScheme.primary
                                                 )
@@ -267,20 +292,24 @@ fun SettingsScreen(
                             }
 
                             if (availableVoices.isEmpty()) {
-                                Text(
-                                    text = "Menggunakan suara default Bahasa Indonesia perangkat.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                CompactEmptyStateRow(
+                                    icon = Icons.Outlined.RecordVoiceOver,
+                                    message = "Menggunakan suara default Bahasa Indonesia perangkat."
                                 )
                             } else {
+                                fun selectAndPlayVoice(voiceName: String) {
+                                    onUpdateAudio { it.copy(selectedVoiceName = voiceName) }
+                                    onPreviewVoice(voiceName)
+                                }
+
                                 availableVoices.forEach { voice ->
                                     val selected = audioConfig.selectedVoiceName == voice.name ||
                                         (audioConfig.selectedVoiceName == null && voice == availableVoices.first())
+                                    val isSpeakingThis = playbackState is PlaybackState.Playing &&
+                                        playbackState.voiceName == voice.name
+
                                     Surface(
-                                        onClick = {
-                                            onUpdateAudio { it.copy(selectedVoiceName = voice.name) }
-                                            onPreviewVoice(voice.name)
-                                        },
+                                        onClick = { selectAndPlayVoice(voice.name) },
                                         shape = RoundedCornerShape(12.dp),
                                         color = if (selected) {
                                             MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
@@ -296,25 +325,51 @@ fun SettingsScreen(
                                                 .fillMaxWidth()
                                                 .padding(horizontal = 12.dp, vertical = 8.dp),
                                             verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.SpaceBetween
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                                         ) {
+                                            Icon(
+                                                imageVector = when {
+                                                    isSpeakingThis -> Icons.Default.GraphicEq
+                                                    selected -> Icons.Default.CheckCircle
+                                                    else -> Icons.Default.RecordVoiceOver
+                                                },
+                                                contentDescription = null,
+                                                tint = if (selected || isSpeakingThis) {
+                                                    MaterialTheme.colorScheme.primary
+                                                } else {
+                                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                                },
+                                                modifier = Modifier.size(18.dp)
+                                            )
                                             Column(modifier = Modifier.weight(1f)) {
-                                                Text(
-                                                    text = voice.displayName,
-                                                    style = MaterialTheme.typography.bodyMedium,
-                                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis
-                                                )
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                ) {
+                                                    Text(
+                                                        text = voice.displayName,
+                                                        style = MaterialTheme.typography.bodyMedium,
+                                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+                                                    if (isSpeakingThis) {
+                                                        PlayingBadge()
+                                                    }
+                                                }
                                                 Text(
                                                     text = voice.localeLabel,
                                                     style = MaterialTheme.typography.labelSmall,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                                 )
                                             }
-                                            IconButton(onClick = { onPreviewVoice(voice.name) }) {
+                                            IconButton(onClick = { selectAndPlayVoice(voice.name) }) {
                                                 Icon(
-                                                    Icons.Default.PlayArrow,
+                                                    imageVector = if (isSpeakingThis) {
+                                                        Icons.AutoMirrored.Filled.VolumeUp
+                                                    } else {
+                                                        Icons.Default.PlayArrow
+                                                    },
                                                     contentDescription = "Coba Suara",
                                                     tint = MaterialTheme.colorScheme.primary
                                                 )
@@ -398,12 +453,23 @@ fun SettingsScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
+                        val isTestPlaying = playbackState is PlaybackState.Playing && playbackState.isTest
                         Button(
                             onClick = onTestSound,
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text("Test Gabungan (Bel + Suara)")
+                            if (isTestPlaying) {
+                                Icon(
+                                    imageVector = Icons.Default.GraphicEq,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text("Memutar Test...")
+                            } else {
+                                Text("Test Gabungan (Bel + Suara)")
+                            }
                         }
                         OutlinedButton(
                             onClick = onOpenTtsSettings,
@@ -566,6 +632,22 @@ fun SettingsScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun PlayingBadge() {
+    Surface(
+        shape = RoundedCornerShape(999.dp),
+        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+    ) {
+        Text(
+            text = "Memutar...",
+            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.primary,
+            fontWeight = FontWeight.Bold
+        )
     }
 }
 

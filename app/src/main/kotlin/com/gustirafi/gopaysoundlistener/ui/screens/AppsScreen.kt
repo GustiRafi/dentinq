@@ -24,6 +24,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.Apps
+import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -64,6 +66,7 @@ import com.gustirafi.gopaysoundlistener.parser.ParseResult
 import com.gustirafi.gopaysoundlistener.parser.PaymentNotificationParser
 import com.gustirafi.gopaysoundlistener.ui.components.MerchantLogo
 import com.gustirafi.gopaysoundlistener.ui.theme.CleanCard
+import com.gustirafi.gopaysoundlistener.ui.theme.EmptyStateView
 import com.gustirafi.gopaysoundlistener.ui.theme.GreenSuccess
 
 private enum class AppFilterTab(val label: String) {
@@ -180,14 +183,29 @@ fun AppsScreen(
             }
         }
 
-        items(filteredRules, key = { it.id }) { rule ->
-            MerchantRuleCard(
-                rule = rule,
-                isInstalled = installedMap[rule.id] == true,
-                iconBitmap = iconMap[rule.id],
-                onToggle = { enabled -> onToggleRule(rule.id, enabled) },
-                onEdit = { editingRule = rule }
-            )
+        if (filteredRules.isEmpty()) {
+            item {
+                EmptyStateView(
+                    icon = if (searchQuery.isNotBlank()) Icons.Outlined.SearchOff else Icons.Outlined.Apps,
+                    title = if (searchQuery.isNotBlank()) "Aplikasi Tidak Ditemukan" else "Belum Ada Aplikasi di Kategori Ini",
+                    subtitle = if (searchQuery.isNotBlank()) {
+                        "Coba kata kunci lain atau ketuk '+ Tambah App' untuk memilih dari aplikasi terpasang."
+                    } else {
+                        "Ketuk '+ Tambah App' untuk menambahkan aplikasi pembayaran lainnya."
+                    },
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp)
+                )
+            }
+        } else {
+            items(filteredRules, key = { it.id }) { rule ->
+                MerchantRuleCard(
+                    rule = rule,
+                    isInstalled = installedMap[rule.id] == true,
+                    iconBitmap = iconMap[rule.id],
+                    onToggle = { enabled -> onToggleRule(rule.id, enabled) },
+                    onEdit = { editingRule = rule }
+                )
+            }
         }
     }
 
@@ -355,6 +373,13 @@ private fun InstalledAppPickerSheet(
                 ) {
                     CircularProgressIndicator()
                 }
+            } else if (filtered.isEmpty()) {
+                EmptyStateView(
+                    icon = Icons.Outlined.SearchOff,
+                    title = "Aplikasi Tidak Ditemukan",
+                    subtitle = "Tidak ada aplikasi yang cocok dengan pencarian '$query'.",
+                    modifier = Modifier.fillMaxWidth().height(260.dp)
+                )
             } else {
                 LazyColumn(
                     modifier = Modifier

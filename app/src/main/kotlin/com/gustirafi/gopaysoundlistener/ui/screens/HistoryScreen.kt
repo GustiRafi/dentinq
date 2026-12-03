@@ -19,9 +19,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.filled.AddCircleOutline
 import androidx.compose.material.icons.filled.DeleteSweep
+import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -46,11 +49,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.gustirafi.gopaysoundlistener.NotificationLog
+import com.gustirafi.gopaysoundlistener.audio.PlaybackState
 import com.gustirafi.gopaysoundlistener.data.DeliveryStatus
 import com.gustirafi.gopaysoundlistener.data.PaymentEvent
 import com.gustirafi.gopaysoundlistener.ui.components.MerchantLogo
 import com.gustirafi.gopaysoundlistener.ui.theme.AmberWarning
 import com.gustirafi.gopaysoundlistener.ui.theme.CleanCard
+import com.gustirafi.gopaysoundlistener.ui.theme.EmptyStateView
 import com.gustirafi.gopaysoundlistener.ui.theme.GreenSuccess
 import com.gustirafi.gopaysoundlistener.ui.theme.RedError
 import java.text.SimpleDateFormat
@@ -62,6 +67,7 @@ fun HistoryScreen(
     events: List<PaymentEvent>,
     rawLogs: List<NotificationLog.Entry>,
     monitoredPackages: Set<String>,
+    playbackState: PlaybackState,
     onReplaySound: (PaymentEvent) -> Unit,
     onClearHistory: () -> Unit,
     onClearRawLogs: () -> Unit,
@@ -84,7 +90,7 @@ fun HistoryScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Riwayat & Log",
+                text = "Riwayat",
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.ExtraBold
             )
@@ -115,7 +121,7 @@ fun HistoryScreen(
                     .padding(4.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                listOf("Pembayaran (${events.size})", "Debug Notif (${rawLogs.size})").forEachIndexed { idx, label ->
+                listOf("Pembayaran (${events.size})", "Semua Notif (${rawLogs.size})").forEachIndexed { idx, label ->
                     val selected = tabIndex == idx
                     Surface(
                         onClick = { tabIndex = idx },
@@ -142,28 +148,12 @@ fun HistoryScreen(
 
         if (tabIndex == 0) {
             if (events.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(24.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Text(
-                            text = "Belum Ada Pembayaran",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "Transaksi yang terdeteksi atau diterima dari HP Listener akan tampil di sini.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
+                EmptyStateView(
+                    icon = Icons.AutoMirrored.Outlined.ReceiptLong,
+                    title = "Belum Ada Pembayaran",
+                    subtitle = "Transaksi yang terdeteksi atau diterima dari HP Listener akan tampil di sini.",
+                    modifier = Modifier.fillMaxSize()
+                )
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
@@ -171,9 +161,12 @@ fun HistoryScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     items(events, key = { it.eventId }) { event ->
+                        val isPlayingThis = playbackState is PlaybackState.Playing &&
+                            playbackState.eventId == event.eventId
                         PaymentEventCard(
                             event = event,
                             timeLabel = timeFmt.format(Date(event.timestamp)),
+                            isPlaying = isPlayingThis,
                             onReplaySound = { onReplaySound(event) }
                         )
                     }
@@ -195,14 +188,22 @@ fun HistoryScreen(
                 OutlinedTextField(
                     value = pkgFilter,
                     onValueChange = { pkgFilter = it },
-                    placeholder = { Text("Filter package atau isi notifikasi...") },
+                    placeholder = { Text("Cari aplikasi atau isi notifikasi...") },
                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                LazyColumn(
+                if (filteredLogs.isEmpty()) {
+                    EmptyStateView(
+                        icon = Icons.Outlined.NotificationsNone,
+                        title = "Belum Ada Notifikasi Masuk",
+                        subtitle = "Semua notifikasi yang masuk ke HP akan tercatat di sini supaya Anda bisa mengecek teksnya atau menambahkannya ke aplikasi terpantau.",
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(bottom = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -269,6 +270,7 @@ fun HistoryScreen(
                         }
                     }
                 }
+                }
             }
         }
     }
@@ -278,6 +280,7 @@ fun HistoryScreen(
 private fun PaymentEventCard(
     event: PaymentEvent,
     timeLabel: String,
+    isPlaying: Boolean,
     onReplaySound: () -> Unit
 ) {
     val statusColor = when (event.deliveryStatus) {
@@ -290,7 +293,12 @@ private fun PaymentEventCard(
 
     CleanCard(
         modifier = Modifier.fillMaxWidth(),
-        cornerRadius = 16.dp
+        cornerRadius = 16.dp,
+        containerColor = if (isPlaying) {
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.40f)
+        } else {
+            MaterialTheme.colorScheme.surface
+        }
     ) {
         Row(
             modifier = Modifier
@@ -360,12 +368,39 @@ private fun PaymentEventCard(
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    if (isPlaying) {
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                        ) {
+                            Text(
+                                text = "Memutar...",
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
                 }
             }
 
-            IconButton(onClick = onReplaySound) {
+            IconButton(
+                onClick = onReplaySound,
+                modifier = if (isPlaying) {
+                    Modifier
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f))
+                } else {
+                    Modifier
+                }
+            ) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                    imageVector = if (isPlaying) {
+                        Icons.Default.GraphicEq
+                    } else {
+                        Icons.AutoMirrored.Filled.VolumeUp
+                    },
                     contentDescription = "Putar Ulang Suara",
                     tint = MaterialTheme.colorScheme.primary
                 )

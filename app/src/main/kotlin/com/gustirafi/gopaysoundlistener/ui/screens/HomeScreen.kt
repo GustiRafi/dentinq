@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.NotificationsActive
@@ -29,6 +30,7 @@ import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.material.icons.filled.Speaker
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.WarningAmber
+import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
@@ -52,6 +54,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.gustirafi.gopaysoundlistener.audio.PlaybackState
 import com.gustirafi.gopaysoundlistener.audio.TtsStatus
 import com.gustirafi.gopaysoundlistener.data.AppMode
 import com.gustirafi.gopaysoundlistener.data.MerchantRule
@@ -66,6 +69,7 @@ import com.gustirafi.gopaysoundlistener.ui.components.RelayStatusPill
 import com.gustirafi.gopaysoundlistener.ui.components.SimulatePaymentDialog
 import com.gustirafi.gopaysoundlistener.ui.theme.AmberWarning
 import com.gustirafi.gopaysoundlistener.ui.theme.CleanCard
+import com.gustirafi.gopaysoundlistener.ui.theme.CompactEmptyStateRow
 import com.gustirafi.gopaysoundlistener.ui.theme.EmeraldDeep
 import com.gustirafi.gopaysoundlistener.ui.theme.EmeraldPrimary
 import com.gustirafi.gopaysoundlistener.ui.theme.GreenSuccess
@@ -91,6 +95,7 @@ fun HomeScreen(
     todayTotalAmount: Long,
     relayConfig: RelayConfig,
     connectionState: RelayConnectionState,
+    playbackState: PlaybackState,
     health: SystemHealthState,
     onSelectMode: (AppMode) -> Unit,
     onTestSound: () -> Unit,
@@ -179,6 +184,7 @@ fun HomeScreen(
                 todayTotalAmount = todayTotalAmount,
                 health = health,
                 connectionState = connectionState,
+                isPlayingSound = playbackState is PlaybackState.Playing,
                 onTestSound = onTestSound,
                 onOpenSimulate = { showSimulateDialog = true },
                 onToggleSpeakerService = onToggleSpeakerService
@@ -261,10 +267,10 @@ fun HomeScreen(
                         }
 
                         if (enabledRules.isEmpty()) {
-                            Text(
-                                text = "Belum ada merchant aktif.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = AmberWarning
+                            CompactEmptyStateRow(
+                                icon = Icons.Outlined.Apps,
+                                message = "Belum ada merchant aktif. Ketuk 'Atur' untuk memilih aplikasi.",
+                                tint = AmberWarning
                             )
                         } else {
                             FlowRow(
@@ -341,10 +347,9 @@ fun HomeScreen(
 
                     val latest = events.take(3)
                     if (latest.isEmpty()) {
-                        Text(
-                            text = "Belum ada transaksi. Tekan 'Simulasi' di atas untuk mencoba suara & riwayat.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        CompactEmptyStateRow(
+                            icon = Icons.AutoMirrored.Outlined.ReceiptLong,
+                            message = "Belum ada transaksi. Tekan 'Simulasi' di atas untuk mencoba suara."
                         )
                     } else {
                         latest.forEachIndexed { idx, ev ->
@@ -400,6 +405,7 @@ private fun HeroCard(
     todayTotalAmount: Long,
     health: SystemHealthState,
     connectionState: RelayConnectionState,
+    isPlayingSound: Boolean,
     onTestSound: () -> Unit,
     onOpenSimulate: () -> Unit,
     onToggleSpeakerService: (Boolean) -> Unit
@@ -466,7 +472,10 @@ private fun HeroCard(
                         ) {
                             Icon(Icons.Default.Campaign, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Test Suara", fontWeight = FontWeight.SemiBold)
+                            Text(
+                                text = if (isPlayingSound) "Memutar..." else "Test Suara",
+                                fontWeight = FontWeight.SemiBold
+                            )
                         }
                     }
 

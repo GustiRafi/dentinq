@@ -184,6 +184,7 @@ private fun PaySoundRootScreen(
     val connectionState by app.relayManager.connectionState.collectAsState()
     val ttsStatus by app.announcer.ttsStatus.collectAsState()
     val availableVoices by app.announcer.availableVoices.collectAsState()
+    val playbackState by app.announcer.playbackState.collectAsState()
     val speakerRunning by SpeakerRelayService.isRunning.collectAsState()
 
     var listenerGranted by remember { mutableStateOf(checkNotificationAccess()) }
@@ -275,6 +276,7 @@ private fun PaySoundRootScreen(
                     todayTotalAmount = todayTotalAmount,
                     relayConfig = relayConfig,
                     connectionState = connectionState,
+                    playbackState = playbackState,
                     health = health,
                     onSelectMode = { selected -> app.prefsRepo.setAppMode(selected) },
                     onTestSound = { app.announcer.enqueueTest() },
@@ -293,9 +295,9 @@ private fun PaySoundRootScreen(
                                 DeliveryStatus.PENDING
                             } else {
                                 DeliveryStatus.LOCAL_ONLY
-                            }
+                            },
+                            isSimulation = true
                         )
-                        app.historyStore.add(event)
                         when (mode) {
                             AppMode.SINGLE_DEVICE -> app.announcer.enqueuePayment(event, rule.customSpeechTemplate)
                             AppMode.LISTENER_ONLY -> {
@@ -345,6 +347,7 @@ private fun PaySoundRootScreen(
                     events = events,
                     rawLogs = rawLogs,
                     monitoredPackages = rules.flatMap { it.packageNames }.toSet(),
+                    playbackState = playbackState,
                     onReplaySound = { event -> app.announcer.enqueuePayment(event) },
                     onClearHistory = { app.historyStore.clear() },
                     onClearRawLogs = { NotificationLog.clear() },
@@ -359,6 +362,7 @@ private fun PaySoundRootScreen(
                     filterConfig = filterConfig,
                     relayConfig = relayConfig,
                     availableVoices = availableVoices,
+                    playbackState = playbackState,
                     onUpdateAudio = { transform -> app.prefsRepo.updateAudioConfig(transform) },
                     onUpdateFilter = { transform -> app.prefsRepo.updateFilterConfig(transform) },
                     onUpdateRelay = { transform -> app.prefsRepo.updateRelayConfig(transform) },
