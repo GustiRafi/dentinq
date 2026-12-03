@@ -27,17 +27,19 @@ Aplikasi Android ringan (~**2.7 MB** release APK) berbasis **Kotlin & Jetpack Co
   - `STRICT_INCOMING`: Wajib cocok kata kunci masuk, tanpa kata promo/keluar, dan memiliki nominal.
   - `AMOUNT_ONLY`: Membaca notifikasi apa pun yang memiliki nominal uang dan tidak mengandung kata negatif.
   - `ALL_NOTIFICATIONS`: Membaca seluruh notifikasi dari aplikasi target (cocok untuk aplikasi kasir khusus).
+- Mendukung format nominal standar (`Rp 50.000`, `IDR 75,000.00`) maupun **nominal ringkas** (`50rb`, `50 ribu`, `25k`, `1,2jt`, `1.5 juta`) serta **ekstraksi nama pengirim (`{sender}`)** otomatis dari notifikasi (`dari`/`from`/`oleh`).
 - Filter kata kunci positif/negatif, filter notifikasi berjalan (*ongoing*), batas nominal minimum, jendela anti-duplikat (0–30 detik), serta fitur **Uji Parser** langsung di dialog editor aturan.
 
 ### 4. Audio Bel, TTS, Toggle Play/Stop & Auto-Pause Media
 - **5 nada bel bawaan** (*Classic*, *Modern*, *Coin*, *Soft*, *Alert*) + dukungan **file audio kustom (MP3/WAV)** dari penyimpanan HP.
-- Pengaturan karakter suara TTS, kecepatan bicara (*speech rate*), *pitch*, preset/template kalimat (`{merchant}` & `{amount}`), serta **Naikkan Volume Otomatis** (*auto boost volume*).
+- Pengaturan karakter suara TTS, kecepatan bicara (*speech rate*), *pitch*, preset/template kalimat (`{merchant}`, `{amount}`, `{sender}` termasuk preset **Dengan Pengirim**), **Ulangi Pengumuman (1× / 2×)**, serta **Naikkan Volume Otomatis** (*auto boost volume*).
 - **Auto Pause Musik & Video** (aktif secara default): menggunakan `AudioManager.AUDIOFOCUS_GAIN_TRANSIENT` agar pemutar musik/video (YouTube, Spotify, TikTok, dll.) otomatis jeda saat suara pembayaran berbunyi lalu lanjut kembali setelah selesai.
 - **Toggle Play / Stop** di seluruh kartu & tombol pemutar suara (Beranda, Riwayat, dan Pengaturan): klik saat diam untuk memutar, klik lagi saat sedang berbunyi untuk langsung berhenti.
 - Pelafalan angka Rupiah natural dalam Bahasa Indonesia lewat [IndonesianNumberFormatter.kt](app/src/main/kotlin/com/gustirafi/dentiq/audio/IndonesianNumberFormatter.kt).
 
-### 5. Riwayat Transaksi, Dark Mode & Multibahasa
-- **Riwayat Transaksi**: Ringkasan total pemasukan & jumlah transaksi harian, pencarian transaksi, serta putar/hentikan ulang suara per transaksi.
+### 5. Riwayat Transaksi, Ketahanan OEM, Dark Mode & Multibahasa
+- **Riwayat Transaksi**: Ringkasan total pemasukan & jumlah transaksi harian, tampilan pengirim (`senderName`), pencarian transaksi, serta putar/hentikan ulang suara per transaksi.
+- **Ketahanan Latar Belakang (OEM Guard)**: Dilengkapi `ListenerGuardJob` (*JobScheduler* periodik tiap 15 menit yang memanggil `NotificationListenerService.requestRebind()`) dan `ListenerBootReceiver` (`BOOT_COMPLETED` & `MY_PACKAGE_REPLACED`) agar layanan tetap aktif setelah reboot/update atau di OEM agresif (Xiaomi, Oppo, Vivo, Samsung).
 - **Dark Mode & Light Mode**: Tema adaptif penuh (Hero Card, bottom sheet, dialog, status pill, system bar) dengan **toggle switch Mode Gelap** di Pengaturan (default mengikuti tema sistem).
 - **Multibahasa (i18n)**: Mendukung **Bahasa Indonesia**, **English**, dan **Ikuti Sistem** dengan pergantian bahasa instan tanpa restart aplikasi (termasuk seluruh bottom sheet, dialog, dan notifikasi foreground service).
 
@@ -142,11 +144,14 @@ app/
     │   │   ├── parser/
     │   │   │   ├── InstalledAppsHelper.kt      # Daftar aplikasi terpasang & loader ikon
     │   │   │   ├── MerchantCatalog.kt          # Katalog aturan merchant bawaan (default nonaktif)
-    │   │   │   └── PaymentNotificationParser.kt# Ekstraksi nominal, keyword filter, & anti-duplikat
+    │   │   │   └── PaymentNotificationParser.kt# Ekstraksi nominal (termasuk 50rb/1,2jt), {sender}, & dedup
     │   │   ├── relay/
     │   │   │   ├── MqttRelayManager.kt         # MQTT async, reconnect, encrypted presence + LWT
     │   │   │   └── PayloadCrypto.kt            # PBKDF2 + AES-256-GCM + AAD + opaque topic token
     │   │   ├── service/
+    │   │   │   ├── ListenerBootReceiver.kt     # Auto-rebind & restart layanan setelah reboot/update
+    │   │   │   ├── ListenerGuard.kt            # Penjadwalan JobScheduler & requestRebind listener
+    │   │   │   ├── ListenerGuardJob.kt         # Periodic JobService (15 menit) untuk ketahanan OEM
     │   │   │   └── SpeakerRelayService.kt      # Foreground service mediaPlayback (bilingual notification)
     │   │   └── ui/
     │   │       ├── components/
