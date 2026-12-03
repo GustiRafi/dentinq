@@ -53,9 +53,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -191,8 +191,9 @@ private enum class NavTab(
 
 @Composable
 private fun PaySoundBottomBar(
-    currentTab: Int,
-    onSelectTab: (Int) -> Unit
+    tabs: List<NavTab>,
+    currentTab: NavTab,
+    onSelectTab: (NavTab) -> Unit
 ) {
     Surface(
         color = MaterialTheme.colorScheme.surface,
@@ -208,8 +209,8 @@ private fun PaySoundBottomBar(
                 horizontalArrangement = Arrangement.SpaceAround,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                NavTab.entries.forEachIndexed { index, tab ->
-                    val selected = currentTab == index
+                tabs.forEach { tab ->
+                    val selected = currentTab == tab
                     val label = stringResource(tab.labelRes)
                     val interactionSource = remember { MutableInteractionSource() }
                     Box(
@@ -223,7 +224,7 @@ private fun PaySoundBottomBar(
                             .clickable(
                                 interactionSource = interactionSource,
                                 indication = null,
-                                onClick = { onSelectTab(index) }
+                                onClick = { onSelectTab(tab) }
                             )
                             .padding(vertical = 8.dp),
                         contentAlignment = Alignment.Center
@@ -267,9 +268,21 @@ private fun PaySoundRootScreen(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
-    var currentTab by remember { mutableIntStateOf(0) }
+    var currentTab by remember { mutableStateOf(NavTab.HOME) }
 
     val mode by app.prefsRepo.appMode.collectAsState()
+    val visibleTabs = remember(mode) {
+        if (mode == AppMode.SPEAKER_ONLY) {
+            listOf(NavTab.HOME, NavTab.HISTORY, NavTab.SETTINGS)
+        } else {
+            NavTab.entries
+        }
+    }
+    LaunchedEffect(mode) {
+        if (mode == AppMode.SPEAKER_ONLY && currentTab == NavTab.APPS) {
+            currentTab = NavTab.HOME
+        }
+    }
     val themeMode by app.prefsRepo.themeMode.collectAsState()
     val appLanguage by app.prefsRepo.appLanguage.collectAsState()
     val rules by app.prefsRepo.merchantRules.collectAsState()
@@ -323,6 +336,7 @@ private fun PaySoundRootScreen(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
             PaySoundBottomBar(
+                tabs = visibleTabs,
                 currentTab = currentTab,
                 onSelectTab = { currentTab = it }
             )
@@ -334,7 +348,7 @@ private fun PaySoundRootScreen(
                 .padding(bottom = innerPadding.calculateBottomPadding())
                 .windowInsetsPadding(WindowInsets.statusBars)
         ) {
-            when (NavTab.entries[currentTab]) {
+            when (currentTab) {
                 NavTab.HOME -> HomeScreen(
                     mode = mode,
                     rules = rules,
@@ -413,14 +427,14 @@ private fun PaySoundRootScreen(
                             app.relayManager.restartIfRunning(subscribeToPayments = mode == AppMode.SPEAKER_ONLY)
                         }
                     },
-                    onNavigateToApps = { currentTab = NavTab.APPS.ordinal },
-                    onNavigateToHistory = { currentTab = NavTab.HISTORY.ordinal }
+                    onNavigateToApps = { if (mode != AppMode.SPEAKER_ONLY) currentTab = NavTab.APPS },
+                    onNavigateToHistory = { currentTab = NavTab.HISTORY }
                 )
 
                 NavTab.APPS -> AppsScreen(
                     rules = rules,
                     parser = app.parser,
-                    onNavigateBack = { currentTab = NavTab.HOME.ordinal },
+                    onNavigateBack = { currentTab = NavTab.HOME },
                     onToggleRule = { id, enabled -> app.prefsRepo.toggleMerchant(id, enabled) },
                     onUpdateRule = { rule -> app.prefsRepo.updateMerchantRule(rule) },
                     onAddCustomApp = { name, pkg -> app.prefsRepo.addCustomAppRule(name, pkg) },
