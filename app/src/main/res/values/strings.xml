@@ -1,4 +1,273 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">PaySound Listener</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_apps">Apps</string>
+    <string name="nav_history">History</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Common Actions -->
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_clear">Clear</string>
+    <string name="action_back">Back</string>
+    <string name="action_add">Add</string>
+    <string name="action_add_plus">+ Add</string>
+    <string name="action_enable">Enable</string>
+    <string name="action_allow">Allow</string>
+    <string name="action_configure">Set up</string>
+    <string name="action_send">Send</string>
+    <string name="action_see_all">See all</string>
+    <string name="action_stop">Stop</string>
+    <string name="action_start">Start</string>
+    <string name="action_copy_and_close">Copy &amp; Close</string>
+
+    <!-- App Modes -->
+    <string name="mode_single_title">1 Phone (Listener + Speaker)</string>
+    <string name="mode_single_short">1 Phone</string>
+    <string name="mode_single_desc">Detects payment notifications and announces them directly on this phone.</string>
+    <string name="mode_listener_title">Listener Phone (Cashier)</string>
+    <string name="mode_listener_short">Listener</string>
+    <string name="mode_listener_desc">Detects payment notifications on this phone and sends encrypted signals to the Speaker phone.</string>
+    <string name="mode_speaker_title">Speaker Phone (Receiver)</string>
+    <string name="mode_speaker_short">Speaker</string>
+    <string name="mode_speaker_desc">Receives payment signals from the Listener phone over the internet and announces them without reading notifications.</string>
+
+    <!-- Merchant Categories -->
+    <string name="category_ewallet">E-Wallet</string>
+    <string name="category_bank">Bank &amp; QRIS</string>
+    <string name="category_custom">Custom App</string>
+
+    <!-- Filter Modes -->
+    <string name="filter_mode_strict_label">Strict Incoming Payment</string>
+    <string name="filter_mode_strict_desc">Must match incoming payment keywords, contain no promo/outgoing words, and include an amount.</string>
+    <string name="filter_mode_amount_label">Any Amount (Ignore Promos)</string>
+    <string name="filter_mode_amount_desc">Reads any notification that has a currency amount and no negative keywords.</string>
+    <string name="filter_mode_all_label">All App Notifications</string>
+    <string name="filter_mode_all_desc">Reads all notifications from this app (best for dedicated cashier apps).</string>
+
+    <!-- Chime Options -->
+    <string name="chime_classic_label">Classic Bell</string>
+    <string name="chime_classic_short">Classic</string>
+    <string name="chime_modern_label">Modern Fintech</string>
+    <string name="chime_modern_short">Modern</string>
+    <string name="chime_coin_label">Coin Drop</string>
+    <string name="chime_coin_short">Coin</string>
+    <string name="chime_soft_label">Soft Minimal</string>
+    <string name="chime_soft_short">Soft</string>
+    <string name="chime_alert_label">Busy Store</string>
+    <string name="chime_alert_short">Alert</string>
+    <string name="chime_custom_label">Custom Audio</string>
+    <string name="chime_custom_short">Custom</string>
+
+    <!-- Languages -->
+    <string name="language_system">Follow System</string>
+    <string name="language_indonesian">Bahasa Indonesia</string>
+    <string name="language_english">English</string>
+
+    <!-- Home Screen -->
+    <string name="home_welcome">Welcome</string>
+    <string name="home_status_permissions_cd">Status &amp; Permissions</string>
+    <string name="home_today_income">TODAY\'S INCOME</string>
+    <string name="home_playing">Playing...</string>
+    <string name="home_test_sound">Test Sound</string>
+    <string name="home_simulate">Simulate</string>
+    <string name="home_mode_and_status">MODE &amp; STATUS</string>
+    <string name="home_change_mode_cd">Change Mode</string>
+    <string name="home_status_active">Active</string>
+    <string name="home_status_needs_permission">Needs Permission</string>
+    <string name="home_status_connected">Connected</string>
+    <string name="home_status_connecting">Connecting...</string>
+    <string name="home_status_disconnected">Disconnected</string>
+    <string name="home_transactions_count">%1$d Transactions</string>
+    <string name="home_notif_access_inactive_title">Notification Access Inactive</string>
+    <string name="home_notif_access_inactive_desc">Enable so incoming payments can be detected.</string>
+    <string name="home_listened_apps_title">Listened Apps (%1$d)</string>
+    <string name="home_listened_apps_empty">No active merchants yet. Tap \'See all\' to enable.</string>
+    <string name="home_single_merchant_active">%1$s • Actively listened</string>
+    <string name="home_add_merchant_cd">Add merchant</string>
+    <string name="home_recent_payments">Recent Payments</string>
+    <string name="home_recent_payments_empty">No transactions yet. Tap \'Simulate\' above to test the sound.</string>
+    <string name="home_status_spoken">Announced</string>
+    <string name="home_pick_mode_title">Choose Device Mode</string>
+    <string name="home_stop_speaker_service">Stop Speaker Service</string>
+    <string name="home_start_speaker_service">Start Speaker Service</string>
+
+    <!-- System Health Sheet -->
+    <string name="health_title">Permissions &amp; System Status</string>
+    <string name="health_notif_access_title">Notification Access</string>
+    <string name="health_notif_access_missing">Required to read payment notifications.</string>
+    <string name="health_post_notif_title">Notification Permission</string>
+    <string name="health_post_notif_missing">Required for the background Speaker service.</string>
+    <string name="health_battery_title">Battery Optimization</string>
+    <string name="health_battery_ok">Unrestricted (Stable)</string>
+    <string name="health_battery_missing">Recommended to exempt so alerts are not delayed.</string>
+    <string name="health_tts_title">TTS Voice Engine</string>
+    <string name="health_tts_ready">Ready</string>
+    <string name="health_tts_missing">Indonesian voice pack is not installed.</string>
+    <string name="health_tts_init">Preparing TTS engine...</string>
+    <string name="health_check_tts">Check TTS</string>
+
+    <!-- Apps Screen -->
+    <string name="apps_title">Listened Apps</string>
+    <string name="apps_custom_button">Custom</string>
+    <string name="apps_search_placeholder">Search GoPay, DANA, OVO, or banks...</string>
+    <string name="apps_tab_all">All</string>
+    <string name="apps_tab_installed">Installed</string>
+    <string name="apps_tab_ewallet">E-Wallet</string>
+    <string name="apps_tab_bank">Bank</string>
+    <string name="apps_tab_custom">Custom</string>
+    <string name="apps_active_merchants">Active Merchants (%1$d)</string>
+    <string name="apps_empty_search_title">No Apps Found</string>
+    <string name="apps_empty_search_subtitle">Try another keyword or tap \'+ Custom\' to pick from installed apps.</string>
+    <string name="apps_empty_category_title">No Apps in This Category</string>
+    <string name="apps_empty_category_subtitle">Tap \'+ Custom\' to add another payment app.</string>
+    <string name="apps_status_installed">Installed</string>
+    <string name="apps_status_not_installed">Not installed</string>
+    <string name="apps_picker_title">Choose Installed App</string>
+    <string name="apps_picker_search">Search app name or package...</string>
+    <string name="apps_picker_empty_subtitle">No apps match \'%1$s\'.</string>
+    <string name="apps_editor_title">Configure %1$s</string>
+    <string name="apps_editor_merchant_name">Merchant Name in Speech</string>
+    <string name="apps_editor_packages">Package Names (comma-separated)</string>
+    <string name="apps_editor_filter_mode">Notification Filter Mode</string>
+    <string name="apps_editor_positive_kw">Incoming Keywords (comma-separated)</string>
+    <string name="apps_editor_negative_kw">Ignored Keywords (comma-separated)</string>
+    <string name="apps_editor_sample_notif">Test Notification Text</string>
+    <string name="apps_editor_sample_default">QRIS payment of Rp 35.000 has been received</string>
+    <string name="apps_editor_test_parser">Test Parser</string>
+    <string name="apps_editor_matched">MATCHED: %1$s • %2$s</string>
+    <string name="apps_editor_ignored">IGNORED: %1$s</string>
+
+    <!-- History Screen -->
+    <string name="history_title">History</string>
+    <string name="history_tab_transactions">Transactions (%1$d)</string>
+    <string name="history_tab_logs">Notification Log (%1$d)</string>
+    <string name="history_today_total">Today\'s Total</string>
+    <string name="history_today_incoming">%1$d Incoming</string>
+    <string name="history_search_tx">Search transaction history...</string>
+    <string name="history_empty_search_title">No Transactions Found</string>
+    <string name="history_empty_search_subtitle">No transactions match \'%1$s\'.</string>
+    <string name="history_empty_title">No Payments Yet</string>
+    <string name="history_empty_subtitle">Payments detected or received from the Listener phone will appear here.</string>
+    <string name="history_section_today">Today</string>
+    <string name="history_search_logs">Search app or notification content...</string>
+    <string name="history_logs_empty_title">No Incoming Notifications</string>
+    <string name="history_logs_empty_subtitle">All incoming notifications on this phone will be logged here so you can inspect them or add them to monitored apps.</string>
+    <string name="history_monitor_this_app">Monitor This App</string>
+    <string name="history_pkg_added">%1$s added</string>
+    <string name="history_status_failed">Send Failed</string>
+    <string name="history_status_sending">Sending...</string>
+    <string name="history_status_from_listener">From Listener</string>
+    <string name="history_replay_cd">Replay Sound</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_test_pill">Test</string>
+    <string name="settings_appearance_card">Appearance &amp; Language</string>
+    <string name="settings_dark_mode_title">Dark Mode</string>
+    <string name="settings_dark_mode_on">On • Dark theme active</string>
+    <string name="settings_dark_mode_off">Off • Light theme active</string>
+    <string name="settings_dark_mode_system_dark">Following system (Dark)</string>
+    <string name="settings_dark_mode_system_light">Following system (Light)</string>
+    <string name="settings_language_title">App Language</string>
+    <string name="settings_language_sheet_title">Choose Language</string>
+    <string name="settings_audio_card">Audio &amp; Voice</string>
+    <string name="settings_chime_on">Chime On</string>
+    <string name="settings_chime_off">Chime Off</string>
+    <string name="settings_tts_row_title">TTS Voice</string>
+    <string name="settings_tts_disabled_sub">TTS voice disabled • Tap to configure</string>
+    <string name="settings_tts_default_sub">Default Voice • Tap to change</string>
+    <string name="settings_play_voice_cd">Play Voice</string>
+    <string name="settings_speech_rate">Speech Rate</string>
+    <string name="settings_filter_system_card">Filter &amp; System</string>
+    <string name="settings_ignore_promo_title">Ignore Ongoing Notifications</string>
+    <string name="settings_min_amount_sub">Min. amount %1$s</string>
+    <string name="settings_dedup_sub">Anti-duplicate %1$ds • Tap to configure</string>
+    <string name="settings_permissions_title">Permissions &amp; Battery Optimization</string>
+    <string name="settings_permissions_all_ok">All permissions active</string>
+    <string name="settings_permissions_needs_attention">Some permissions need attention</string>
+    <string name="settings_relay_title">2-Phone Relay (MQTT)</string>
+    <string name="settings_relay_connected">Connected • %1$s</string>
+    <string name="settings_relay_connecting">Connecting • %1$s</string>
+    <string name="settings_relay_disconnected">Room %1$s • %2$s</string>
+    <string name="settings_relay_error">Error • %1$s</string>
+    <string name="settings_test_now">Test Sound Now</string>
+    <string name="settings_playing_sound">Playing Sound...</string>
+    <string name="settings_custom_chime_selected">Custom chime selected</string>
+
+    <!-- Voice Settings Sheet -->
+    <string name="voice_sheet_title">Voice &amp; Announcement Settings</string>
+    <string name="voice_enable_tts_title">Enable TTS Voice</string>
+    <string name="voice_enable_tts_sub">Announce merchant name and payment amount.</string>
+    <string name="voice_custom_chime_title">Custom Chime File (MP3 / WAV)</string>
+    <string name="voice_custom_chime_set">File selected • Tap to change</string>
+    <string name="voice_custom_chime_pick">Choose from device storage</string>
+    <string name="voice_characters_title">TTS Voice Characters (%1$d)</string>
+    <string name="voice_download_voices">Download Voices</string>
+    <string name="voice_default_empty">Using device default TTS voice.</string>
+    <string name="voice_preview_cd">Preview Voice</string>
+    <string name="voice_speech_style">Announcement Style</string>
+    <string name="voice_preset_formal">Formal</string>
+    <string name="voice_preset_short">Short</string>
+    <string name="voice_preset_friendly">Friendly</string>
+    <string name="voice_preset_amount_only">Amount Only</string>
+    <string name="voice_template_label">Speech Template</string>
+    <string name="voice_template_hint">Use {merchant} and {amount}</string>
+    <string name="voice_pitch_label">Voice Pitch: %1$s</string>
+    <string name="voice_auto_volume_title">Auto Boost Volume</string>
+    <string name="voice_auto_volume_sub">Ensure media volume is at least %1$d%% when announcing.</string>
+
+    <!-- Filter Settings Sheet -->
+    <string name="filter_sheet_title">Notification Filter &amp; Anti-Duplicate</string>
+    <string name="filter_ongoing_title">Ignore Ongoing Notifications</string>
+    <string name="filter_ongoing_sub">Prevents ongoing/persistent notifications from being read as payments.</string>
+    <string name="filter_min_amount_label">Minimum Amount (Rp)</string>
+    <string name="filter_dedup_window">Anti-Duplicate Window: %1$d seconds</string>
+
+    <!-- Relay Broker Sheet -->
+    <string name="relay_sheet_title">2-Phone Relay &amp; MQTT Broker</string>
+    <string name="relay_device_name">This Device Name</string>
+    <string name="relay_local_sound_title">Also Play on Listener Phone</string>
+    <string name="relay_local_sound_sub">While in Listener mode, still play local audio in addition to sending to Speaker phone.</string>
+    <string name="relay_custom_broker_title">Use Custom MQTT Broker</string>
+    <string name="relay_custom_broker_sub">Defaults to broker.emqx.io (TLS) with AES-256-GCM encryption.</string>
+    <string name="relay_broker_host">Broker Host</string>
+    <string name="relay_broker_port">Port</string>
+    <string name="relay_broker_tls">TLS</string>
+    <string name="relay_broker_user">Username (optional)</string>
+    <string name="relay_broker_pass">Password (optional)</string>
+    <string name="relay_save_broker">Save &amp; Apply Broker</string>
+
+    <!-- Pairing & Simulation Components -->
+    <string name="relay_status_connected">Connected</string>
+    <string name="relay_status_connecting">Connecting</string>
+    <string name="relay_status_disconnected">Disconnected</string>
+    <string name="relay_status_error">Error</string>
+    <string name="pairing_title">2-Phone Pairing</string>
+    <string name="pairing_sub_speaker">Share this code with the Listener phone</string>
+    <string name="pairing_sub_listener">Match this code with the Speaker phone</string>
+    <string name="pairing_room_pin_label">ROOM CODE : PIN</string>
+    <string name="pairing_copy_cd">Copy Code</string>
+    <string name="pairing_code_copied">Pairing code copied</string>
+    <string name="pairing_qr_cd">QR Code</string>
+    <string name="pairing_input_code">Enter Code</string>
+    <string name="pairing_new_code">New Code</string>
+    <string name="pairing_reconnect">Reconnect Relay</string>
+    <string name="pairing_dialog_title">Enter Pairing Code</string>
+    <string name="pairing_dialog_hint">Paste the ROOM:PIN code from your paired phone.</string>
+    <string name="pairing_code_label">Pairing Code</string>
+    <string name="pairing_updated">Pairing updated</string>
+    <string name="pairing_qr_title">QR Pairing (%1$s)</string>
+    <string name="pairing_code_copied_short">Code copied</string>
+    <string name="pairing_new_generated">New pairing code generated</string>
+    <string name="simulate_dialog_title">Simulate Payment</string>
+    <string name="simulate_dialog_desc">Test chime &amp; TTS voice or sending to Speaker phone (simulated amount is not saved).</string>
+    <string name="simulate_merchant_label">Merchant</string>
+    <string name="simulate_amount_label">Amount (Rp)</string>
+    <string name="simulate_raw_text">Simulated incoming payment of %1$s</string>
+    <string name="simulate_sent_to_speaker">Simulation sent to Speaker</string>
 </resources>

@@ -1,0 +1,273 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PaySound Listener</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Beranda</string>
+    <string name="nav_apps">Aplikasi</string>
+    <string name="nav_history">Riwayat</string>
+    <string name="nav_settings">Pengaturan</string>
+
+    <!-- Common Actions -->
+    <string name="action_save">Simpan</string>
+    <string name="action_cancel">Batal</string>
+    <string name="action_delete">Hapus</string>
+    <string name="action_clear">Bersihkan</string>
+    <string name="action_back">Kembali</string>
+    <string name="action_add">Tambah</string>
+    <string name="action_add_plus">+ Tambah</string>
+    <string name="action_enable">Aktifkan</string>
+    <string name="action_allow">Izinkan</string>
+    <string name="action_configure">Atur</string>
+    <string name="action_send">Kirim</string>
+    <string name="action_see_all">Lihat semua</string>
+    <string name="action_stop">Hentikan</string>
+    <string name="action_start">Jalankan</string>
+    <string name="action_copy_and_close">Salin &amp; Tutup</string>
+
+    <!-- App Modes -->
+    <string name="mode_single_title">1 HP (Listener + Speaker)</string>
+    <string name="mode_single_short">1 HP</string>
+    <string name="mode_single_desc">Mendeteksi notifikasi pembayaran dan langsung membunyikan suara di HP ini.</string>
+    <string name="mode_listener_title">HP Listener (Kasir)</string>
+    <string name="mode_listener_short">Listener</string>
+    <string name="mode_listener_desc">Mendeteksi notifikasi pembayaran di HP ini lalu mengirim sinyal terenkripsi ke HP Speaker.</string>
+    <string name="mode_speaker_title">HP Speaker (Penerima)</string>
+    <string name="mode_speaker_short">Speaker</string>
+    <string name="mode_speaker_desc">Menerima sinyal pembayaran dari HP Listener via internet dan membunyikan suara tanpa perlu baca notifikasi.</string>
+
+    <!-- Merchant Categories -->
+    <string name="category_ewallet">E-Wallet</string>
+    <string name="category_bank">Bank &amp; QRIS</string>
+    <string name="category_custom">Aplikasi Kustom</string>
+
+    <!-- Filter Modes -->
+    <string name="filter_mode_strict_label">Pembayaran Masuk Ketat</string>
+    <string name="filter_mode_strict_desc">Harus cocok kata kunci pembayaran masuk, tidak mengandung kata promo/keluar, dan ada nominal.</string>
+    <string name="filter_mode_amount_label">Semua Nominal (Abaikan Promo)</string>
+    <string name="filter_mode_amount_desc">Membaca notifikasi apa pun yang memiliki nominal uang dan tidak mengandung kata negatif.</string>
+    <string name="filter_mode_all_label">Semua Notifikasi App</string>
+    <string name="filter_mode_all_desc">Membaca seluruh notifikasi dari aplikasi ini (cocok untuk app kasir khusus).</string>
+
+    <!-- Chime Options -->
+    <string name="chime_classic_label">Bel Klasik</string>
+    <string name="chime_classic_short">Klasik</string>
+    <string name="chime_modern_label">Fintech Modern</string>
+    <string name="chime_modern_short">Modern</string>
+    <string name="chime_coin_label">Koin Masuk</string>
+    <string name="chime_coin_short">Koin</string>
+    <string name="chime_soft_label">Minimalis Lembut</string>
+    <string name="chime_soft_short">Lembut</string>
+    <string name="chime_alert_label">Toko Ramai</string>
+    <string name="chime_alert_short">Ramai</string>
+    <string name="chime_custom_label">Audio Kustom</string>
+    <string name="chime_custom_short">Kustom</string>
+
+    <!-- Languages -->
+    <string name="language_system">Ikuti Sistem</string>
+    <string name="language_indonesian">Bahasa Indonesia</string>
+    <string name="language_english">English</string>
+
+    <!-- Home Screen -->
+    <string name="home_welcome">Selamat Datang</string>
+    <string name="home_status_permissions_cd">Status &amp; Izin</string>
+    <string name="home_today_income">PEMASUKAN HARI INI</string>
+    <string name="home_playing">Memutar...</string>
+    <string name="home_test_sound">Test Suara</string>
+    <string name="home_simulate">Simulasi</string>
+    <string name="home_mode_and_status">MODE &amp; STATUS</string>
+    <string name="home_change_mode_cd">Ubah Mode</string>
+    <string name="home_status_active">Aktif</string>
+    <string name="home_status_needs_permission">Perlu Izin</string>
+    <string name="home_status_connected">Terhubung</string>
+    <string name="home_status_connecting">Konek...</string>
+    <string name="home_status_disconnected">Terputus</string>
+    <string name="home_transactions_count">%1$d Transaksi</string>
+    <string name="home_notif_access_inactive_title">Akses Notifikasi Belum Aktif</string>
+    <string name="home_notif_access_inactive_desc">Aktifkan agar pembayaran masuk terbaca.</string>
+    <string name="home_listened_apps_title">Aplikasi Didengarkan (%1$d)</string>
+    <string name="home_listened_apps_empty">Belum ada merchant aktif. Ketuk \'Lihat semua\' untuk mengaktifkan.</string>
+    <string name="home_single_merchant_active">%1$s • Aktif didengarkan</string>
+    <string name="home_add_merchant_cd">Tambah merchant</string>
+    <string name="home_recent_payments">Pembayaran Terbaru</string>
+    <string name="home_recent_payments_empty">Belum ada transaksi. Tekan \'Simulasi\' di atas untuk mencoba suara.</string>
+    <string name="home_status_spoken">Dibacakan</string>
+    <string name="home_pick_mode_title">Pilih Mode Perangkat</string>
+    <string name="home_stop_speaker_service">Hentikan Layanan Speaker</string>
+    <string name="home_start_speaker_service">Jalankan Layanan Speaker</string>
+
+    <!-- System Health Sheet -->
+    <string name="health_title">Status Izin &amp; Sistem</string>
+    <string name="health_notif_access_title">Akses Notifikasi</string>
+    <string name="health_notif_access_missing">Wajib agar notifikasi pembayaran terbaca.</string>
+    <string name="health_post_notif_title">Izin Tampilkan Notifikasi</string>
+    <string name="health_post_notif_missing">Diperlukan layanan Speaker latar belakang.</string>
+    <string name="health_battery_title">Optimasi Baterai</string>
+    <string name="health_battery_ok">Dikecualikan (Stabil)</string>
+    <string name="health_battery_missing">Disarankan dikecualikan agar tidak telat.</string>
+    <string name="health_tts_title">Suara TTS Bahasa Indonesia</string>
+    <string name="health_tts_ready">Siap</string>
+    <string name="health_tts_missing">Paket suara Indonesia belum terpasang.</string>
+    <string name="health_tts_init">Menyiapkan mesin TTS...</string>
+    <string name="health_check_tts">Cek TTS</string>
+
+    <!-- Apps Screen -->
+    <string name="apps_title">Aplikasi Didengarkan</string>
+    <string name="apps_custom_button">Kustom</string>
+    <string name="apps_search_placeholder">Cari GoPay, DANA, OVO, atau bank...</string>
+    <string name="apps_tab_all">Semua</string>
+    <string name="apps_tab_installed">Terpasang</string>
+    <string name="apps_tab_ewallet">E-Wallet</string>
+    <string name="apps_tab_bank">Bank</string>
+    <string name="apps_tab_custom">Kustom</string>
+    <string name="apps_active_merchants">Merchant Aktif (%1$d)</string>
+    <string name="apps_empty_search_title">Aplikasi Tidak Ditemukan</string>
+    <string name="apps_empty_search_subtitle">Coba kata kunci lain atau ketuk \'+ Kustom\' untuk memilih dari aplikasi terpasang.</string>
+    <string name="apps_empty_category_title">Belum Ada Aplikasi di Kategori Ini</string>
+    <string name="apps_empty_category_subtitle">Ketuk \'+ Kustom\' untuk menambahkan aplikasi pembayaran lainnya.</string>
+    <string name="apps_status_installed">Terpasang</string>
+    <string name="apps_status_not_installed">Belum terpasang</string>
+    <string name="apps_picker_title">Pilih Aplikasi Terpasang</string>
+    <string name="apps_picker_search">Cari nama aplikasi atau package...</string>
+    <string name="apps_picker_empty_subtitle">Tidak ada aplikasi yang cocok dengan pencarian \'%1$s\'.</string>
+    <string name="apps_editor_title">Atur %1$s</string>
+    <string name="apps_editor_merchant_name">Nama Merchant di Suara</string>
+    <string name="apps_editor_packages">Package Name (pisah koma)</string>
+    <string name="apps_editor_filter_mode">Mode Filter Notifikasi</string>
+    <string name="apps_editor_positive_kw">Kata Kunci Masuk (pisah koma)</string>
+    <string name="apps_editor_negative_kw">Kata Kunci Diabaikan (pisah koma)</string>
+    <string name="apps_editor_sample_notif">Uji Teks Notifikasi</string>
+    <string name="apps_editor_sample_default">Pembayaran QRIS sebesar Rp 35.000 telah diterima</string>
+    <string name="apps_editor_test_parser">Uji Parser</string>
+    <string name="apps_editor_matched">COCOK: %1$s • %2$s</string>
+    <string name="apps_editor_ignored">DIABAIKAN: %1$s</string>
+
+    <!-- History Screen -->
+    <string name="history_title">Riwayat</string>
+    <string name="history_tab_transactions">Transaksi (%1$d)</string>
+    <string name="history_tab_logs">Log Notifikasi (%1$d)</string>
+    <string name="history_today_total">Total Hari Ini</string>
+    <string name="history_today_incoming">%1$d Masuk</string>
+    <string name="history_search_tx">Cari riwayat transaksi...</string>
+    <string name="history_empty_search_title">Transaksi Tidak Ditemukan</string>
+    <string name="history_empty_search_subtitle">Tidak ada transaksi yang cocok dengan \'%1$s\'.</string>
+    <string name="history_empty_title">Belum Ada Pembayaran</string>
+    <string name="history_empty_subtitle">Transaksi yang terdeteksi atau diterima dari HP Listener akan tampil di sini.</string>
+    <string name="history_section_today">Hari Ini</string>
+    <string name="history_search_logs">Cari aplikasi atau isi notifikasi...</string>
+    <string name="history_logs_empty_title">Belum Ada Notifikasi Masuk</string>
+    <string name="history_logs_empty_subtitle">Semua notifikasi yang masuk ke HP akan tercatat di sini supaya Anda bisa mengecek teksnya atau menambahkannya ke aplikasi terpantau.</string>
+    <string name="history_monitor_this_app">Pantau App Ini</string>
+    <string name="history_pkg_added">%1$s ditambahkan</string>
+    <string name="history_status_failed">Gagal Kirim</string>
+    <string name="history_status_sending">Mengirim...</string>
+    <string name="history_status_from_listener">Dari Listener</string>
+    <string name="history_replay_cd">Putar Ulang Suara</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_title">Pengaturan</string>
+    <string name="settings_test_pill">Tes</string>
+    <string name="settings_appearance_card">Tampilan &amp; Bahasa</string>
+    <string name="settings_dark_mode_title">Mode Gelap</string>
+    <string name="settings_dark_mode_on">Aktif • Tema gelap aktif</string>
+    <string name="settings_dark_mode_off">Mati • Tema terang aktif</string>
+    <string name="settings_dark_mode_system_dark">Mengikuti sistem (Gelap)</string>
+    <string name="settings_dark_mode_system_light">Mengikuti sistem (Terang)</string>
+    <string name="settings_language_title">Bahasa Aplikasi</string>
+    <string name="settings_language_sheet_title">Pilih Bahasa</string>
+    <string name="settings_audio_card">Audio &amp; Suara</string>
+    <string name="settings_chime_on">Bel Aktif</string>
+    <string name="settings_chime_off">Bel Mati</string>
+    <string name="settings_tts_row_title">Suara TTS Indonesia</string>
+    <string name="settings_tts_disabled_sub">Suara TTS dimatikan • Ketuk untuk atur</string>
+    <string name="settings_tts_default_sub">id-ID Standard • Ketuk untuk ubah</string>
+    <string name="settings_play_voice_cd">Putar Suara</string>
+    <string name="settings_speech_rate">Kecepatan Bicara</string>
+    <string name="settings_filter_system_card">Filter &amp; Sistem</string>
+    <string name="settings_ignore_promo_title">Abaikan Notifikasi Promo</string>
+    <string name="settings_min_amount_sub">Min. nominal %1$s</string>
+    <string name="settings_dedup_sub">Anti-duplikat %1$dd • Ketuk untuk atur</string>
+    <string name="settings_permissions_title">Izin &amp; Optimasi Baterai</string>
+    <string name="settings_permissions_all_ok">Semua izin aktif</string>
+    <string name="settings_permissions_needs_attention">Ada izin yang perlu perhatian</string>
+    <string name="settings_relay_title">Relay 2 HP (MQTT)</string>
+    <string name="settings_relay_connected">Terhubung • %1$s</string>
+    <string name="settings_relay_connecting">Menghubungkan • %1$s</string>
+    <string name="settings_relay_disconnected">Room %1$s • %2$s</string>
+    <string name="settings_relay_error">Gangguan • %1$s</string>
+    <string name="settings_test_now">Test Suara Sekarang</string>
+    <string name="settings_playing_sound">Memutar Suara...</string>
+    <string name="settings_custom_chime_selected">Nada bel kustom dipilih</string>
+
+    <!-- Voice Settings Sheet -->
+    <string name="voice_sheet_title">Pengaturan Suara &amp; Kalimat</string>
+    <string name="voice_enable_tts_title">Aktifkan Suara TTS</string>
+    <string name="voice_enable_tts_sub">Bacakan nama merchant dan nominal pembayaran.</string>
+    <string name="voice_custom_chime_title">File Bel Kustom (MP3 / WAV)</string>
+    <string name="voice_custom_chime_set">File terpasang • Ketuk untuk ganti</string>
+    <string name="voice_custom_chime_pick">Pilih dari penyimpanan HP</string>
+    <string name="voice_characters_title">Karakter Suara TTS (%1$d)</string>
+    <string name="voice_download_voices">Unduh Suara</string>
+    <string name="voice_default_empty">Menggunakan suara default Bahasa Indonesia perangkat.</string>
+    <string name="voice_preview_cd">Coba Suara</string>
+    <string name="voice_speech_style">Gaya Kalimat</string>
+    <string name="voice_preset_formal">Formal</string>
+    <string name="voice_preset_short">Singkat</string>
+    <string name="voice_preset_friendly">Ramah</string>
+    <string name="voice_preset_amount_only">Nominal Saja</string>
+    <string name="voice_template_label">Template Kalimat</string>
+    <string name="voice_template_hint">Gunakan {merchant} dan {amount}</string>
+    <string name="voice_pitch_label">Nada Suara (Pitch): %1$s</string>
+    <string name="voice_auto_volume_title">Naikkan Volume Otomatis</string>
+    <string name="voice_auto_volume_sub">Pastikan volume media minimal %1$d%% saat berbunyi.</string>
+
+    <!-- Filter Settings Sheet -->
+    <string name="filter_sheet_title">Filter Notifikasi &amp; Anti-Duplikat</string>
+    <string name="filter_ongoing_title">Abaikan Notifikasi Berjalan</string>
+    <string name="filter_ongoing_sub">Mencegah notifikasi ongoing/persisten terbaca sebagai transaksi.</string>
+    <string name="filter_min_amount_label">Minimal Nominal (Rp)</string>
+    <string name="filter_dedup_window">Jendela Anti-Duplikat: %1$d detik</string>
+
+    <!-- Relay Broker Sheet -->
+    <string name="relay_sheet_title">Relay 2 HP &amp; Broker MQTT</string>
+    <string name="relay_device_name">Nama Perangkat Ini</string>
+    <string name="relay_local_sound_title">Bunyikan Juga di HP Listener</string>
+    <string name="relay_local_sound_sub">Saat mode HP Listener aktif, tetap putar suara lokal selain mengirim ke HP Speaker.</string>
+    <string name="relay_custom_broker_title">Gunakan Broker MQTT Kustom</string>
+    <string name="relay_custom_broker_sub">Default memakai broker.emqx.io (TLS) dengan enkripsi AES-256-GCM.</string>
+    <string name="relay_broker_host">Host Broker</string>
+    <string name="relay_broker_port">Port</string>
+    <string name="relay_broker_tls">TLS</string>
+    <string name="relay_broker_user">Username (opsional)</string>
+    <string name="relay_broker_pass">Password (opsional)</string>
+    <string name="relay_save_broker">Simpan &amp; Terapkan Broker</string>
+
+    <!-- Pairing & Simulation Components -->
+    <string name="relay_status_connected">Terhubung</string>
+    <string name="relay_status_connecting">Menghubungkan</string>
+    <string name="relay_status_disconnected">Terputus</string>
+    <string name="relay_status_error">Gangguan</string>
+    <string name="pairing_title">Pairing 2 HP</string>
+    <string name="pairing_sub_speaker">Bagikan kode ini ke HP Listener</string>
+    <string name="pairing_sub_listener">Samakan kode dengan HP Speaker</string>
+    <string name="pairing_room_pin_label">KODE ROOM : PIN</string>
+    <string name="pairing_copy_cd">Salin Kode</string>
+    <string name="pairing_code_copied">Kode pairing disalin</string>
+    <string name="pairing_qr_cd">QR Code</string>
+    <string name="pairing_input_code">Input Kode</string>
+    <string name="pairing_new_code">Kode Baru</string>
+    <string name="pairing_reconnect">Hubungkan Ulang Relay</string>
+    <string name="pairing_dialog_title">Masukkan Kode Pairing</string>
+    <string name="pairing_dialog_hint">Tempel kode ROOM:PIN dari HP pasangan Anda.</string>
+    <string name="pairing_code_label">Kode Pairing</string>
+    <string name="pairing_updated">Pairing diperbarui</string>
+    <string name="pairing_qr_title">QR Pairing (%1$s)</string>
+    <string name="pairing_code_copied_short">Kode disalin</string>
+    <string name="pairing_new_generated">Kode pairing baru dibuat</string>
+    <string name="simulate_dialog_title">Simulasi Pembayaran</string>
+    <string name="simulate_dialog_desc">Uji suara bel &amp; TTS atau pengiriman ke HP Speaker (nominal simulasi tidak disimpan).</string>
+    <string name="simulate_merchant_label">Merchant</string>
+    <string name="simulate_amount_label">Nominal (Rp)</string>
+    <string name="simulate_raw_text">Simulasi pembayaran masuk sebesar %1$s</string>
+    <string name="simulate_sent_to_speaker">Simulasi dikirim ke Speaker</string>
+</resources>
