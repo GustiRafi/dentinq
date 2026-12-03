@@ -42,26 +42,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gustirafi.gopaysoundlistener.NotificationLog
+import com.gustirafi.gopaysoundlistener.R
 import com.gustirafi.gopaysoundlistener.audio.PlaybackState
 import com.gustirafi.gopaysoundlistener.data.DeliveryStatus
 import com.gustirafi.gopaysoundlistener.data.PaymentEvent
 import com.gustirafi.gopaysoundlistener.parser.PaymentNotificationParser
 import com.gustirafi.gopaysoundlistener.ui.components.MerchantLogo
-import com.gustirafi.gopaysoundlistener.ui.theme.AmberWarning
 import com.gustirafi.gopaysoundlistener.ui.theme.CleanCard
 import com.gustirafi.gopaysoundlistener.ui.theme.EmptyStateView
-import com.gustirafi.gopaysoundlistener.ui.theme.GreenSuccess
-import com.gustirafi.gopaysoundlistener.ui.theme.LimeDeep
-import com.gustirafi.gopaysoundlistener.ui.theme.LimeHero
-import com.gustirafi.gopaysoundlistener.ui.theme.LimeSoft
-import com.gustirafi.gopaysoundlistener.ui.theme.PositiveGreen
-import com.gustirafi.gopaysoundlistener.ui.theme.RedError
+import com.gustirafi.gopaysoundlistener.ui.theme.LocalPaySoundExtraColors
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -79,9 +75,10 @@ fun HistoryScreen(
     onClearRawLogs: () -> Unit,
     onMonitorPackage: (String) -> Unit
 ) {
+    val extraColors = LocalPaySoundExtraColors.current
     var tabIndex by remember { mutableIntStateOf(0) }
     var txQuery by remember { mutableStateOf("") }
-    val timeFmt = remember { SimpleDateFormat("HH:mm", Locale("id", "ID")) }
+    val timeFmt = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
     val rawTimeFmt = remember { SimpleDateFormat("HH:mm:ss", Locale.getDefault()) }
 
     val filteredEvents = remember(events, txQuery) {
@@ -100,14 +97,14 @@ fun HistoryScreen(
             .padding(top = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Header + Hapus pill
+        // Header + Clear pill
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Riwayat",
+                text = stringResource(R.string.history_title),
                 fontSize = 26.sp,
                 fontWeight = FontWeight.ExtraBold
             )
@@ -129,7 +126,11 @@ fun HistoryScreen(
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
-                            text = if (tabIndex == 0) "Hapus" else "Bersihkan",
+                            text = if (tabIndex == 0) {
+                                stringResource(R.string.action_delete)
+                            } else {
+                                stringResource(R.string.action_clear)
+                            },
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -150,7 +151,10 @@ fun HistoryScreen(
                     .padding(4.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                listOf("Transaksi (${events.size})", "Log Notifikasi (${rawLogs.size})").forEachIndexed { idx, label ->
+                listOf(
+                    stringResource(R.string.history_tab_transactions, events.size),
+                    stringResource(R.string.history_tab_logs, rawLogs.size)
+                ).forEachIndexed { idx, label ->
                     val selected = tabIndex == idx
                     Surface(
                         onClick = { tabIndex = idx },
@@ -176,11 +180,11 @@ fun HistoryScreen(
         }
 
         if (tabIndex == 0) {
-            // Total Hari Ini Lime Summary Banner
+            // Today Total Summary Banner
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
-                color = LimeSoft
+                color = MaterialTheme.colorScheme.primaryContainer
             ) {
                 Row(
                     modifier = Modifier
@@ -191,28 +195,28 @@ fun HistoryScreen(
                 ) {
                     Column {
                         Text(
-                            text = "Total Hari Ini",
+                            text = stringResource(R.string.history_today_total),
                             style = MaterialTheme.typography.labelSmall,
-                            color = PositiveGreen,
+                            color = extraColors.positiveAmount,
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
                             text = PaymentNotificationParser.formatRupiah(todayTotalAmount),
                             fontSize = 22.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = Color(0xFF111827)
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                     }
                     Surface(
                         shape = RoundedCornerShape(999.dp),
-                        color = LimeHero
+                        color = MaterialTheme.colorScheme.secondaryContainer
                     ) {
                         Text(
-                            text = "$todayCount Masuk",
+                            text = stringResource(R.string.history_today_incoming, todayCount),
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
-                            color = LimeDeep
+                            color = MaterialTheme.colorScheme.onSecondaryContainer
                         )
                     }
                 }
@@ -221,17 +225,21 @@ fun HistoryScreen(
             SoftSearchBar(
                 value = txQuery,
                 onValueChange = { txQuery = it },
-                placeholder = "Cari riwayat transaksi..."
+                placeholder = stringResource(R.string.history_search_tx)
             )
 
             if (filteredEvents.isEmpty()) {
                 EmptyStateView(
                     icon = if (txQuery.isNotBlank()) Icons.Outlined.SearchOff else Icons.AutoMirrored.Outlined.ReceiptLong,
-                    title = if (txQuery.isNotBlank()) "Transaksi Tidak Ditemukan" else "Belum Ada Pembayaran",
-                    subtitle = if (txQuery.isNotBlank()) {
-                        "Tidak ada transaksi yang cocok dengan '$txQuery'."
+                    title = if (txQuery.isNotBlank()) {
+                        stringResource(R.string.history_empty_search_title)
                     } else {
-                        "Transaksi yang terdeteksi atau diterima dari HP Listener akan tampil di sini."
+                        stringResource(R.string.history_empty_title)
+                    },
+                    subtitle = if (txQuery.isNotBlank()) {
+                        stringResource(R.string.history_empty_search_subtitle, txQuery)
+                    } else {
+                        stringResource(R.string.history_empty_subtitle)
                     },
                     modifier = Modifier.fillMaxSize()
                 )
@@ -243,7 +251,7 @@ fun HistoryScreen(
                 ) {
                     item {
                         Text(
-                            text = "Hari Ini",
+                            text = stringResource(R.string.history_section_today),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontWeight = FontWeight.SemiBold,
@@ -282,14 +290,14 @@ fun HistoryScreen(
                 SoftSearchBar(
                     value = pkgFilter,
                     onValueChange = { pkgFilter = it },
-                    placeholder = "Cari aplikasi atau isi notifikasi..."
+                    placeholder = stringResource(R.string.history_search_logs)
                 )
 
                 if (filteredLogs.isEmpty()) {
                     EmptyStateView(
                         icon = Icons.Outlined.NotificationsNone,
-                        title = "Belum Ada Notifikasi Masuk",
-                        subtitle = "Semua notifikasi yang masuk ke HP akan tercatat di sini supaya Anda bisa mengecek teksnya atau menambahkannya ke aplikasi terpantau.",
+                        title = stringResource(R.string.history_logs_empty_title),
+                        subtitle = stringResource(R.string.history_logs_empty_subtitle),
                         modifier = Modifier.fillMaxSize()
                     )
                 } else {
@@ -325,13 +333,13 @@ fun HistoryScreen(
                                         entry.matchedMerchant?.let { merchant ->
                                             Surface(
                                                 shape = RoundedCornerShape(6.dp),
-                                                color = GreenSuccess.copy(alpha = 0.12f)
+                                                color = extraColors.successColor.copy(alpha = 0.14f)
                                             ) {
                                                 Text(
                                                     text = merchant,
                                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                                                     style = MaterialTheme.typography.labelSmall,
-                                                    color = GreenSuccess
+                                                    color = extraColors.successColor
                                                 )
                                             }
                                         }
@@ -346,14 +354,18 @@ fun HistoryScreen(
                                         OutlinedButton(
                                             onClick = {
                                                 onMonitorPackage(entry.pkg)
-                                                Toast.makeText(context, "${entry.pkg} ditambahkan", Toast.LENGTH_SHORT).show()
+                                                Toast.makeText(
+                                                    context,
+                                                    context.getString(R.string.history_pkg_added, entry.pkg),
+                                                    Toast.LENGTH_SHORT
+                                                ).show()
                                             },
                                             shape = RoundedCornerShape(10.dp),
                                             modifier = Modifier.align(Alignment.End)
                                         ) {
                                             Icon(Icons.Default.AddCircleOutline, contentDescription = null, modifier = Modifier.size(16.dp))
                                             Spacer(Modifier.width(4.dp))
-                                            Text("Pantau App Ini")
+                                            Text(stringResource(R.string.history_monitor_this_app))
                                         }
                                     }
                                 }
@@ -373,11 +385,15 @@ private fun PaymentEventRow(
     isPlaying: Boolean,
     onReplaySound: () -> Unit
 ) {
+    val extraColors = LocalPaySoundExtraColors.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .background(if (isPlaying) LimeSoft.copy(alpha = 0.7f) else Color.Transparent)
+            .background(
+                if (isPlaying) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+                else Color.Transparent
+            )
             .padding(vertical = 6.dp, horizontal = if (isPlaying) 8.dp else 0.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -401,23 +417,18 @@ private fun PaymentEventRow(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                val sub = buildString {
-                    append(timeLabel)
-                    append(" • ")
-                    append(
-                        when {
-                            isPlaying -> "Memutar..."
-                            event.deliveryStatus == DeliveryStatus.FAILED -> "Gagal Kirim"
-                            event.deliveryStatus == DeliveryStatus.PENDING -> "Mengirim..."
-                            event.deliveryStatus == DeliveryStatus.RECEIVED_REMOTE -> "Dari Listener"
-                            else -> "Dibacakan"
-                        }
-                    )
+                val statusWord = when {
+                    isPlaying -> stringResource(R.string.home_playing)
+                    event.deliveryStatus == DeliveryStatus.FAILED -> stringResource(R.string.history_status_failed)
+                    event.deliveryStatus == DeliveryStatus.PENDING -> stringResource(R.string.history_status_sending)
+                    event.deliveryStatus == DeliveryStatus.RECEIVED_REMOTE -> stringResource(R.string.history_status_from_listener)
+                    else -> stringResource(R.string.home_status_spoken)
                 }
+                val sub = "$timeLabel • $statusWord"
                 val subColor = when {
                     isPlaying -> MaterialTheme.colorScheme.primary
-                    event.deliveryStatus == DeliveryStatus.FAILED -> RedError
-                    event.deliveryStatus == DeliveryStatus.PENDING -> AmberWarning
+                    event.deliveryStatus == DeliveryStatus.FAILED -> extraColors.errorColor
+                    event.deliveryStatus == DeliveryStatus.PENDING -> extraColors.warningColor
                     else -> MaterialTheme.colorScheme.onSurfaceVariant
                 }
                 Text(
@@ -433,7 +444,7 @@ private fun PaymentEventRow(
             text = event.formattedAmount.takeIf { it.isNotBlank() }?.let { "+$it" } ?: "-",
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.Bold,
-            color = PositiveGreen
+            color = extraColors.positiveAmount
         )
 
         IconButton(
@@ -441,12 +452,15 @@ private fun PaymentEventRow(
             modifier = Modifier
                 .size(36.dp)
                 .clip(RoundedCornerShape(10.dp))
-                .background(if (isPlaying) LimeHero else MaterialTheme.colorScheme.surfaceVariant)
+                .background(
+                    if (isPlaying) MaterialTheme.colorScheme.secondaryContainer
+                    else MaterialTheme.colorScheme.surfaceVariant
+                )
         ) {
             Icon(
                 imageVector = if (isPlaying) Icons.Default.GraphicEq else Icons.Default.PlayArrow,
-                contentDescription = "Putar Ulang Suara",
-                tint = if (isPlaying) LimeDeep else MaterialTheme.colorScheme.onSurface,
+                contentDescription = stringResource(R.string.history_replay_cd),
+                tint = if (isPlaying) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.size(18.dp)
             )
         }

@@ -1,6 +1,7 @@
 package com.gustirafi.gopaysoundlistener.ui.screens
 
 import android.graphics.Bitmap
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -16,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -51,14 +51,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.gustirafi.gopaysoundlistener.R
 import com.gustirafi.gopaysoundlistener.data.FilterMode
 import com.gustirafi.gopaysoundlistener.data.MerchantCategory
 import com.gustirafi.gopaysoundlistener.data.MerchantRule
@@ -67,22 +68,22 @@ import com.gustirafi.gopaysoundlistener.parser.InstalledAppsHelper
 import com.gustirafi.gopaysoundlistener.parser.ParseResult
 import com.gustirafi.gopaysoundlistener.parser.PaymentNotificationParser
 import com.gustirafi.gopaysoundlistener.ui.components.MerchantLogo
+import com.gustirafi.gopaysoundlistener.ui.i18n.localizedDescription
+import com.gustirafi.gopaysoundlistener.ui.i18n.localizedLabel
 import com.gustirafi.gopaysoundlistener.ui.theme.CleanBottomSheet
 import com.gustirafi.gopaysoundlistener.ui.theme.CleanCard
 import com.gustirafi.gopaysoundlistener.ui.theme.CleanDialog
 import com.gustirafi.gopaysoundlistener.ui.theme.CleanSwitch
 import com.gustirafi.gopaysoundlistener.ui.theme.CleanTextField
 import com.gustirafi.gopaysoundlistener.ui.theme.EmptyStateView
-import com.gustirafi.gopaysoundlistener.ui.theme.GreenSuccess
-import com.gustirafi.gopaysoundlistener.ui.theme.LimeDeep
-import com.gustirafi.gopaysoundlistener.ui.theme.LimeSoft
+import com.gustirafi.gopaysoundlistener.ui.theme.LocalPaySoundExtraColors
 
-private enum class AppFilterTab(val label: String) {
-    ALL("Semua"),
-    INSTALLED("Terpasang"),
-    EWALLET("E-Wallet"),
-    BANK("Bank"),
-    CUSTOM("Kustom")
+private enum class AppFilterTab(@StringRes val labelRes: Int) {
+    ALL(R.string.apps_tab_all),
+    INSTALLED(R.string.apps_tab_installed),
+    EWALLET(R.string.apps_tab_ewallet),
+    BANK(R.string.apps_tab_bank),
+    CUSTOM(R.string.apps_tab_custom)
 }
 
 @Composable
@@ -139,7 +140,7 @@ fun AppsScreen(
     ) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                // Top Back + + Kustom pill
+                // Top Back + Custom pill
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -155,7 +156,7 @@ fun AppsScreen(
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Kembali",
+                            contentDescription = stringResource(R.string.action_back),
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -163,7 +164,7 @@ fun AppsScreen(
                     Surface(
                         onClick = { showAppPicker = true },
                         shape = RoundedCornerShape(999.dp),
-                        color = LimeSoft
+                        color = MaterialTheme.colorScheme.primaryContainer
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
@@ -173,21 +174,21 @@ fun AppsScreen(
                             Icon(
                                 imageVector = Icons.Default.Add,
                                 contentDescription = null,
-                                tint = LimeDeep,
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 modifier = Modifier.size(16.dp)
                             )
                             Text(
-                                text = "Kustom",
+                                text = stringResource(R.string.apps_custom_button),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
-                                color = LimeDeep
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
                             )
                         }
                     }
                 }
 
                 Text(
-                    text = "Aplikasi Didengarkan",
+                    text = stringResource(R.string.apps_title),
                     fontSize = 26.sp,
                     fontWeight = FontWeight.ExtraBold
                 )
@@ -196,7 +197,7 @@ fun AppsScreen(
                 SoftSearchBar(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
-                    placeholder = "Cari GoPay, DANA, OVO, atau bank..."
+                    placeholder = stringResource(R.string.apps_search_placeholder)
                 )
 
                 // Solid Pill Filter Chips
@@ -212,18 +213,18 @@ fun AppsScreen(
                             color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
                         ) {
                             Text(
-                                text = tab.label,
+                                text = stringResource(tab.labelRes),
                                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface
+                                color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
                 }
 
                 Text(
-                    text = "Merchant Aktif ($activeCount)",
+                    text = stringResource(R.string.apps_active_merchants, activeCount),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(top = 4.dp)
@@ -235,11 +236,15 @@ fun AppsScreen(
             item {
                 EmptyStateView(
                     icon = if (searchQuery.isNotBlank()) Icons.Outlined.SearchOff else Icons.Outlined.Apps,
-                    title = if (searchQuery.isNotBlank()) "Aplikasi Tidak Ditemukan" else "Belum Ada Aplikasi di Kategori Ini",
-                    subtitle = if (searchQuery.isNotBlank()) {
-                        "Coba kata kunci lain atau ketuk '+ Kustom' untuk memilih dari aplikasi terpasang."
+                    title = if (searchQuery.isNotBlank()) {
+                        stringResource(R.string.apps_empty_search_title)
                     } else {
-                        "Ketuk '+ Kustom' untuk menambahkan aplikasi pembayaran lainnya."
+                        stringResource(R.string.apps_empty_category_title)
+                    },
+                    subtitle = if (searchQuery.isNotBlank()) {
+                        stringResource(R.string.apps_empty_search_subtitle)
+                    } else {
+                        stringResource(R.string.apps_empty_category_subtitle)
                     },
                     modifier = Modifier
                         .fillMaxWidth()
@@ -374,12 +379,16 @@ private fun MerchantRuleRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            val statusWord = if (isInstalled) "Terpasang" else "Belum terpasang"
+            val statusWord = if (isInstalled) {
+                stringResource(R.string.apps_status_installed)
+            } else {
+                stringResource(R.string.apps_status_not_installed)
+            }
             Text(
                 text = if (rule.isCustom) {
                     "${rule.packageNames.firstOrNull().orEmpty()} • $statusWord"
                 } else {
-                    "${rule.category.label} • $statusWord"
+                    "${rule.category.localizedLabel()} • $statusWord"
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -428,14 +437,14 @@ private fun InstalledAppPickerSheet(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Text(
-                text = "Pilih Aplikasi Terpasang",
+                text = stringResource(R.string.apps_picker_title),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
             SoftSearchBar(
                 value = query,
                 onValueChange = { query = it },
-                placeholder = "Cari nama aplikasi atau package..."
+                placeholder = stringResource(R.string.apps_picker_search)
             )
 
             if (loading) {
@@ -450,8 +459,8 @@ private fun InstalledAppPickerSheet(
             } else if (filtered.isEmpty()) {
                 EmptyStateView(
                     icon = Icons.Outlined.SearchOff,
-                    title = "Aplikasi Tidak Ditemukan",
-                    subtitle = "Tidak ada aplikasi yang cocok dengan pencarian '$query'.",
+                    title = stringResource(R.string.apps_empty_search_title),
+                    subtitle = stringResource(R.string.apps_picker_empty_subtitle, query),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(260.dp)
@@ -494,7 +503,11 @@ private fun InstalledAppPickerSheet(
                                     )
                                 }
                                 Text(
-                                    text = if (isMonitored) "Aktifkan" else "Tambah",
+                                    text = if (isMonitored) {
+                                        stringResource(R.string.action_enable)
+                                    } else {
+                                        stringResource(R.string.action_add)
+                                    },
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.primary,
                                     fontWeight = FontWeight.Bold
@@ -516,13 +529,17 @@ private fun MerchantRuleEditorDialog(
     onSave: (MerchantRule) -> Unit,
     onDeleteCustom: (() -> Unit)?
 ) {
+    val context = LocalContext.current
+    val extraColors = LocalPaySoundExtraColors.current
+    val defaultSample = stringResource(R.string.apps_editor_sample_default)
     var displayName by remember { mutableStateOf(rule.displayName) }
     var packagesText by remember { mutableStateOf(rule.packageNames.joinToString(", ")) }
     var positiveText by remember { mutableStateOf(rule.positiveKeywords.joinToString(", ")) }
     var negativeText by remember { mutableStateOf(rule.negativeKeywords.joinToString(", ")) }
     var filterMode by remember { mutableStateOf(rule.filterMode) }
-    var sampleNotif by remember { mutableStateOf("Pembayaran QRIS sebesar Rp 35.000 telah diterima") }
+    var sampleNotif by remember { mutableStateOf(defaultSample) }
     var testResultText by remember { mutableStateOf<String?>(null) }
+    var testMatched by remember { mutableStateOf(false) }
 
     fun buildCandidate(): MerchantRule = rule.copy(
         displayName = displayName.trim().ifBlank { rule.displayName },
@@ -534,12 +551,16 @@ private fun MerchantRuleEditorDialog(
 
     CleanDialog(
         onDismissRequest = onDismiss,
-        title = "Atur ${rule.displayName}",
+        title = stringResource(R.string.apps_editor_title, rule.displayName),
         icon = Icons.Default.Tune,
         headerAction = onDeleteCustom?.let { deleteFn ->
             {
                 IconButton(onClick = deleteFn) {
-                    Icon(Icons.Default.Delete, contentDescription = "Hapus", tint = MaterialTheme.colorScheme.error)
+                    Icon(
+                        Icons.Default.Delete,
+                        contentDescription = stringResource(R.string.action_delete),
+                        tint = MaterialTheme.colorScheme.error
+                    )
                 }
             }
         },
@@ -548,12 +569,12 @@ private fun MerchantRuleEditorDialog(
                 shape = RoundedCornerShape(12.dp),
                 onClick = { onSave(buildCandidate()) }
             ) {
-                Text("Simpan", fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.action_save), fontWeight = FontWeight.SemiBold)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Batal")
+                Text(stringResource(R.string.action_cancel))
             }
         }
     ) {
@@ -565,7 +586,7 @@ private fun MerchantRuleEditorDialog(
                 CleanTextField(
                     value = displayName,
                     onValueChange = { displayName = it },
-                    label = "Nama Merchant di Suara",
+                    label = stringResource(R.string.apps_editor_merchant_name),
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -573,13 +594,17 @@ private fun MerchantRuleEditorDialog(
                 CleanTextField(
                     value = packagesText,
                     onValueChange = { packagesText = it },
-                    label = "Package Name (pisah koma)",
+                    label = stringResource(R.string.apps_editor_packages),
                     singleLine = false,
                     modifier = Modifier.fillMaxWidth()
                 )
             }
             item {
-                Text("Mode Filter Notifikasi", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                Text(
+                    stringResource(R.string.apps_editor_filter_mode),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold
+                )
                 FilterMode.entries.forEach { modeOption ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -590,9 +615,9 @@ private fun MerchantRuleEditorDialog(
                             onClick = { filterMode = modeOption }
                         )
                         Column {
-                            Text(modeOption.label, style = MaterialTheme.typography.bodyMedium)
+                            Text(modeOption.localizedLabel(), style = MaterialTheme.typography.bodyMedium)
                             Text(
-                                modeOption.description,
+                                modeOption.localizedDescription(),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -604,7 +629,7 @@ private fun MerchantRuleEditorDialog(
                 CleanTextField(
                     value = positiveText,
                     onValueChange = { positiveText = it },
-                    label = "Kata Kunci Masuk (pisah koma)",
+                    label = stringResource(R.string.apps_editor_positive_kw),
                     singleLine = false,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -613,7 +638,7 @@ private fun MerchantRuleEditorDialog(
                 CleanTextField(
                     value = negativeText,
                     onValueChange = { negativeText = it },
-                    label = "Kata Kunci Diabaikan (pisah koma)",
+                    label = stringResource(R.string.apps_editor_negative_kw),
                     singleLine = false,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -622,7 +647,7 @@ private fun MerchantRuleEditorDialog(
                 CleanTextField(
                     value = sampleNotif,
                     onValueChange = { sampleNotif = it },
-                    label = "Uji Teks Notifikasi",
+                    label = stringResource(R.string.apps_editor_sample_notif),
                     singleLine = false,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -632,26 +657,36 @@ private fun MerchantRuleEditorDialog(
                     onClick = {
                         val candidate = buildCandidate().copy(enabled = true)
                         val pkg = candidate.packageNames.firstOrNull() ?: "com.test.app"
-                        testResultText = when (val res = parser.previewParse(
+                        when (val res = parser.previewParse(
                             packageName = pkg,
                             title = candidate.displayName,
                             text = sampleNotif,
                             rules = listOf(candidate)
                         )) {
-                            is ParseResult.Matched -> "COCOK: ${res.event.merchantName} • ${res.event.formattedAmount}"
-                            is ParseResult.Ignored -> "DIABAIKAN: ${res.reason}"
+                            is ParseResult.Matched -> {
+                                testMatched = true
+                                testResultText = context.getString(
+                                    R.string.apps_editor_matched,
+                                    res.event.merchantName,
+                                    res.event.formattedAmount
+                                )
+                            }
+                            is ParseResult.Ignored -> {
+                                testMatched = false
+                                testResultText = context.getString(R.string.apps_editor_ignored, res.reason)
+                            }
                         }
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Uji Parser")
+                    Text(stringResource(R.string.apps_editor_test_parser))
                 }
                 testResultText?.let { msg ->
                     Text(
                         text = msg,
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.SemiBold,
-                        color = if (msg.startsWith("COCOK")) GreenSuccess else MaterialTheme.colorScheme.error,
+                        color = if (testMatched) extraColors.successColor else MaterialTheme.colorScheme.error,
                         modifier = Modifier.padding(top = 4.dp)
                     )
                 }
