@@ -16,6 +16,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -64,6 +65,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -75,8 +77,10 @@ import com.gustirafi.gopaysoundlistener.data.AppMode
 import com.gustirafi.gopaysoundlistener.data.DeliveryStatus
 import com.gustirafi.gopaysoundlistener.data.MerchantRule
 import com.gustirafi.gopaysoundlistener.data.PaymentEvent
+import com.gustirafi.gopaysoundlistener.data.ThemeMode
 import com.gustirafi.gopaysoundlistener.parser.PaymentNotificationParser
 import com.gustirafi.gopaysoundlistener.service.SpeakerRelayService
+import com.gustirafi.gopaysoundlistener.ui.i18n.ProvideAppLanguage
 import com.gustirafi.gopaysoundlistener.ui.screens.AppsScreen
 import com.gustirafi.gopaysoundlistener.ui.screens.HistoryScreen
 import com.gustirafi.gopaysoundlistener.ui.screens.HomeScreen
@@ -92,32 +96,45 @@ class MainActivity : ComponentActivity() {
         val app = application as PaySoundApplication
 
         setContent {
-            val darkTheme = isSystemInDarkTheme()
+            val themeMode by app.prefsRepo.themeMode.collectAsState()
+            val appLanguage by app.prefsRepo.appLanguage.collectAsState()
+            val systemDark = isSystemInDarkTheme()
+            val darkTheme = when (themeMode) {
+                ThemeMode.DARK -> true
+                ThemeMode.LIGHT -> false
+                ThemeMode.SYSTEM -> systemDark
+            }
+
             DisposableEffect(darkTheme) {
+                val barStyle = if (darkTheme) {
+                    SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                } else {
+                    SystemBarStyle.light(
+                        android.graphics.Color.TRANSPARENT,
+                        android.graphics.Color.TRANSPARENT
+                    )
+                }
                 enableEdgeToEdge(
-                    statusBarStyle = if (darkTheme) {
-                        SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
-                    } else {
-                        SystemBarStyle.light(
-                            android.graphics.Color.TRANSPARENT,
-                            android.graphics.Color.TRANSPARENT
-                        )
-                    }
+                    statusBarStyle = barStyle,
+                    navigationBarStyle = barStyle
                 )
                 onDispose {}
             }
-            PaySoundTheme(darkTheme = darkTheme) {
-                PaySoundRootScreen(
-                    app = app,
-                    checkNotificationAccess = ::isNotificationListenerEnabled,
-                    checkPostNotificationPermission = ::hasPostNotificationsPermission,
-                    checkBatteryOptimizationIgnored = ::isIgnoringBatteryOptimizations,
-                    openNotificationListenerSettings = {
-                        startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-                    },
-                    openBatterySettings = { openBatteryOptimizationSettings() },
-                    openTtsSettings = { openAndroidTtsSettings() }
-                )
+
+            ProvideAppLanguage(language = appLanguage) {
+                PaySoundTheme(darkTheme = darkTheme) {
+                    PaySoundRootScreen(
+                        app = app,
+                        checkNotificationAccess = ::isNotificationListenerEnabled,
+                        checkPostNotificationPermission = ::hasPostNotificationsPermission,
+                        checkBatteryOptimizationIgnored = ::isIgnoringBatteryOptimizations,
+                        openNotificationListenerSettings = {
+                            startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                        },
+                        openBatterySettings = { openBatteryOptimizationSettings() },
+                        openTtsSettings = { openAndroidTtsSettings() }
+                    )
+                }
             }
         }
     }
@@ -162,14 +179,14 @@ class MainActivity : ComponentActivity() {
 }
 
 private enum class NavTab(
-    val label: String,
+    @StringRes val labelRes: Int,
     val selectedIcon: ImageVector,
     val unselectedIcon: ImageVector
 ) {
-    HOME("Beranda", Icons.Filled.Home, Icons.Outlined.Home),
-    APPS("Aplikasi", Icons.Filled.Apps, Icons.Outlined.Apps),
-    HISTORY("Riwayat", Icons.Filled.History, Icons.Outlined.History),
-    SETTINGS("Pengaturan", Icons.Filled.Settings, Icons.Outlined.Settings)
+    HOME(R.string.nav_home, Icons.Filled.Home, Icons.Outlined.Home),
+    APPS(R.string.nav_apps, Icons.Filled.Apps, Icons.Outlined.Apps),
+    HISTORY(R.string.nav_history, Icons.Filled.History, Icons.Outlined.History),
+    SETTINGS(R.string.nav_settings, Icons.Filled.Settings, Icons.Outlined.Settings)
 }
 
 @Composable
@@ -193,6 +210,7 @@ private fun PaySoundBottomBar(
             ) {
                 NavTab.entries.forEachIndexed { index, tab ->
                     val selected = currentTab == index
+                    val label = stringResource(tab.labelRes)
                     val interactionSource = remember { MutableInteractionSource() }
                     Box(
                         modifier = Modifier
@@ -216,13 +234,13 @@ private fun PaySoundBottomBar(
                         ) {
                             Icon(
                                 imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                contentDescription = tab.label,
+                                contentDescription = label,
                                 tint = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.size(21.dp)
                             )
                             Spacer(Modifier.height(2.dp))
                             Text(
-                                text = tab.label,
+                                text = label,
                                 fontSize = 11.sp,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                 color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -252,6 +270,8 @@ private fun PaySoundRootScreen(
     var currentTab by remember { mutableIntStateOf(0) }
 
     val mode by app.prefsRepo.appMode.collectAsState()
+    val themeMode by app.prefsRepo.themeMode.collectAsState()
+    val appLanguage by app.prefsRepo.appLanguage.collectAsState()
     val rules by app.prefsRepo.merchantRules.collectAsState()
     val relayConfig by app.prefsRepo.relayConfig.collectAsState()
     val audioConfig by app.prefsRepo.audioConfig.collectAsState()
@@ -329,14 +349,15 @@ private fun PaySoundRootScreen(
                     onSelectMode = { selected -> app.prefsRepo.setAppMode(selected) },
                     onTestSound = { app.announcer.enqueueTest() },
                     onSimulatePayment = { rule: MerchantRule, amount: Long ->
+                        val formattedAmt = PaymentNotificationParser.formatRupiah(amount)
                         val event = PaymentEvent(
                             merchantId = rule.id,
                             merchantName = rule.displayName,
                             packageName = rule.packageNames.firstOrNull() ?: "simulasi.app",
                             amount = amount,
-                            formattedAmount = PaymentNotificationParser.formatRupiah(amount),
+                            formattedAmount = formattedAmt,
                             rawTitle = rule.displayName,
-                            rawText = "Simulasi pembayaran masuk sebesar ${PaymentNotificationParser.formatRupiah(amount)}",
+                            rawText = context.getString(R.string.simulate_raw_text, formattedAmt),
                             timestamp = System.currentTimeMillis(),
                             sourceDeviceName = relayConfig.deviceName,
                             deliveryStatus = if (mode == AppMode.LISTENER_ONLY) {
@@ -353,7 +374,11 @@ private fun PaySoundRootScreen(
                                 if (relayConfig.playLocalSoundInListenerMode) {
                                     app.announcer.enqueuePayment(event, rule.customSpeechTemplate)
                                 }
-                                Toast.makeText(context, "Simulasi dikirim ke Speaker", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(
+                                    context,
+                                    context.getString(R.string.simulate_sent_to_speaker),
+                                    Toast.LENGTH_SHORT
+                                ).show()
                             }
                             AppMode.SPEAKER_ONLY -> app.announcer.enqueuePayment(event)
                         }
@@ -373,7 +398,11 @@ private fun PaySoundRootScreen(
                     onOpenTtsSettings = openTtsSettings,
                     onGeneratePairing = {
                         app.prefsRepo.generateNewPairing()
-                        Toast.makeText(context, "Kode pairing baru dibuat", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(
+                            context,
+                            context.getString(R.string.pairing_new_generated),
+                            Toast.LENGTH_SHORT
+                        ).show()
                     },
                     onApplyPairingCode = { code -> app.prefsRepo.applyPairingCode(code) },
                     onReconnectRelay = {
@@ -411,6 +440,8 @@ private fun PaySoundRootScreen(
 
                 NavTab.SETTINGS -> SettingsScreen(
                     mode = mode,
+                    themeMode = themeMode,
+                    appLanguage = appLanguage,
                     audioConfig = audioConfig,
                     filterConfig = filterConfig,
                     relayConfig = relayConfig,
@@ -418,6 +449,8 @@ private fun PaySoundRootScreen(
                     health = health,
                     availableVoices = availableVoices,
                     playbackState = playbackState,
+                    onSetThemeMode = { selected -> app.prefsRepo.setThemeMode(selected) },
+                    onSetAppLanguage = { selected -> app.prefsRepo.setAppLanguage(selected) },
                     onUpdateAudio = { transform -> app.prefsRepo.updateAudioConfig(transform) },
                     onUpdateFilter = { transform -> app.prefsRepo.updateFilterConfig(transform) },
                     onUpdateRelay = { transform -> app.prefsRepo.updateRelayConfig(transform) },
