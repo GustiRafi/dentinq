@@ -15,15 +15,26 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.History
@@ -36,10 +47,8 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -49,11 +58,15 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -160,6 +173,70 @@ private enum class NavTab(
 }
 
 @Composable
+private fun PaySoundBottomBar(
+    currentTab: Int,
+    onSelectTab: (Int) -> Unit
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 0.dp
+    ) {
+        Column {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .windowInsetsPadding(WindowInsets.navigationBars)
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceAround,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                NavTab.entries.forEachIndexed { index, tab ->
+                    val selected = currentTab == index
+                    val interactionSource = remember { MutableInteractionSource() }
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(horizontal = 4.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(
+                                if (selected) MaterialTheme.colorScheme.primary else Color.Transparent
+                            )
+                            .clickable(
+                                interactionSource = interactionSource,
+                                indication = null,
+                                onClick = { onSelectTab(index) }
+                            )
+                            .padding(vertical = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                contentDescription = tab.label,
+                                tint = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.size(21.dp)
+                            )
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                text = tab.label,
+                                fontSize = 11.sp,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun PaySoundRootScreen(
     app: PaySoundApplication,
     checkNotificationAccess: () -> Boolean,
@@ -225,40 +302,10 @@ private fun PaySoundRootScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
-            Column {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
-                NavigationBar(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    tonalElevation = 0.dp
-                ) {
-                    NavTab.entries.forEachIndexed { index, tab ->
-                        val selected = currentTab == index
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = { currentTab = index },
-                            icon = {
-                                Icon(
-                                    imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                    contentDescription = tab.label
-                                )
-                            },
-                            label = {
-                                Text(
-                                    text = tab.label,
-                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
-                                )
-                            },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = MaterialTheme.colorScheme.primary,
-                                selectedTextColor = MaterialTheme.colorScheme.primary,
-                                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        )
-                    }
-                }
-            }
+            PaySoundBottomBar(
+                currentTab = currentTab,
+                onSelectTab = { currentTab = it }
+            )
         }
     ) { innerPadding ->
         Box(
@@ -274,6 +321,7 @@ private fun PaySoundRootScreen(
                     events = events,
                     todayCount = todayCount,
                     todayTotalAmount = todayTotalAmount,
+                    audioConfig = audioConfig,
                     relayConfig = relayConfig,
                     connectionState = connectionState,
                     playbackState = playbackState,
@@ -310,6 +358,7 @@ private fun PaySoundRootScreen(
                             AppMode.SPEAKER_ONLY -> app.announcer.enqueuePayment(event)
                         }
                     },
+                    onReplaySound = { event -> app.announcer.enqueuePayment(event) },
                     onToggleSpeakerService = { start ->
                         if (start) SpeakerRelayService.start(context)
                         else SpeakerRelayService.stop(context)
@@ -337,6 +386,7 @@ private fun PaySoundRootScreen(
                 NavTab.APPS -> AppsScreen(
                     rules = rules,
                     parser = app.parser,
+                    onNavigateBack = { currentTab = NavTab.HOME.ordinal },
                     onToggleRule = { id, enabled -> app.prefsRepo.toggleMerchant(id, enabled) },
                     onUpdateRule = { rule -> app.prefsRepo.updateMerchantRule(rule) },
                     onAddCustomApp = { name, pkg -> app.prefsRepo.addCustomAppRule(name, pkg) },
@@ -346,6 +396,8 @@ private fun PaySoundRootScreen(
                 NavTab.HISTORY -> HistoryScreen(
                     events = events,
                     rawLogs = rawLogs,
+                    todayCount = todayCount,
+                    todayTotalAmount = todayTotalAmount,
                     monitoredPackages = rules.flatMap { it.packageNames }.toSet(),
                     playbackState = playbackState,
                     onReplaySound = { event -> app.announcer.enqueuePayment(event) },
@@ -358,9 +410,12 @@ private fun PaySoundRootScreen(
                 )
 
                 NavTab.SETTINGS -> SettingsScreen(
+                    mode = mode,
                     audioConfig = audioConfig,
                     filterConfig = filterConfig,
                     relayConfig = relayConfig,
+                    connectionState = connectionState,
+                    health = health,
                     availableVoices = availableVoices,
                     playbackState = playbackState,
                     onUpdateAudio = { transform -> app.prefsRepo.updateAudioConfig(transform) },
@@ -369,6 +424,13 @@ private fun PaySoundRootScreen(
                     onPreviewChime = { option, uri -> app.announcer.previewChime(option, uri) },
                     onPreviewVoice = { voiceName -> app.announcer.previewVoice(voiceName) },
                     onTestSound = { app.announcer.enqueueTest() },
+                    onOpenNotificationListenerSettings = openNotificationListenerSettings,
+                    onRequestPostNotificationPermission = {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        }
+                    },
+                    onOpenBatterySettings = openBatterySettings,
                     onOpenTtsSettings = openTtsSettings
                 )
             }
