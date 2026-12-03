@@ -49,6 +49,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -56,16 +57,15 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
+import com.gustirafi.gopaysoundlistener.R
 import com.gustirafi.gopaysoundlistener.data.AppMode
 import com.gustirafi.gopaysoundlistener.data.MerchantRule
 import com.gustirafi.gopaysoundlistener.data.RelayConfig
 import com.gustirafi.gopaysoundlistener.data.RelayConnectionState
-import com.gustirafi.gopaysoundlistener.ui.theme.AmberWarning
 import com.gustirafi.gopaysoundlistener.ui.theme.CleanCard
 import com.gustirafi.gopaysoundlistener.ui.theme.CleanDialog
 import com.gustirafi.gopaysoundlistener.ui.theme.CleanTextField
-import com.gustirafi.gopaysoundlistener.ui.theme.GreenSuccess
-import com.gustirafi.gopaysoundlistener.ui.theme.RedError
+import com.gustirafi.gopaysoundlistener.ui.theme.LocalPaySoundExtraColors
 import com.gustirafi.gopaysoundlistener.ui.theme.cleanTextFieldColors
 
 @Composable
@@ -73,26 +73,27 @@ fun RelayStatusPill(
     state: RelayConnectionState,
     onDarkBackground: Boolean = false
 ) {
+    val extraColors = LocalPaySoundExtraColors.current
     val (label, dotColor, bgColor) = when (state) {
         RelayConnectionState.Connected -> Triple(
-            "Terhubung",
-            if (onDarkBackground) Color(0xFF1A2E05) else GreenSuccess,
-            if (onDarkBackground) Color.White else GreenSuccess.copy(alpha = 0.12f)
+            stringResource(R.string.relay_status_connected),
+            if (onDarkBackground) Color(0xFF1A2E05) else extraColors.successColor,
+            if (onDarkBackground) Color.White else extraColors.successColor.copy(alpha = 0.14f)
         )
         RelayConnectionState.Connecting -> Triple(
-            "Menghubungkan",
-            if (onDarkBackground) Color(0xFFFDE68A) else AmberWarning,
-            if (onDarkBackground) Color.White.copy(alpha = 0.16f) else AmberWarning.copy(alpha = 0.12f)
+            stringResource(R.string.relay_status_connecting),
+            if (onDarkBackground) Color(0xFFFDE68A) else extraColors.warningColor,
+            if (onDarkBackground) Color.White.copy(alpha = 0.16f) else extraColors.warningColor.copy(alpha = 0.14f)
         )
         RelayConnectionState.Disconnected -> Triple(
-            "Terputus",
-            if (onDarkBackground) Color.White.copy(alpha = 0.7f) else Color.Gray,
-            if (onDarkBackground) Color.White.copy(alpha = 0.12f) else Color.Gray.copy(alpha = 0.12f)
+            stringResource(R.string.relay_status_disconnected),
+            if (onDarkBackground) Color.White.copy(alpha = 0.7f) else MaterialTheme.colorScheme.onSurfaceVariant,
+            if (onDarkBackground) Color.White.copy(alpha = 0.12f) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.14f)
         )
         is RelayConnectionState.Error -> Triple(
-            "Gangguan",
-            if (onDarkBackground) Color(0xFFFCA5A5) else RedError,
-            if (onDarkBackground) Color.White.copy(alpha = 0.16f) else RedError.copy(alpha = 0.12f)
+            stringResource(R.string.relay_status_error),
+            if (onDarkBackground) Color(0xFFFCA5A5) else extraColors.errorColor,
+            if (onDarkBackground) Color.White.copy(alpha = 0.16f) else extraColors.errorColor.copy(alpha = 0.14f)
         )
     }
 
@@ -132,6 +133,7 @@ fun PairingSectionCard(
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
+    val extraColors = LocalPaySoundExtraColors.current
     var showJoinDialog by remember { mutableStateOf(false) }
     var showQrDialog by remember { mutableStateOf(false) }
 
@@ -147,15 +149,15 @@ fun PairingSectionCard(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Pairing 2 HP",
+                        text = stringResource(R.string.pairing_title),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
                         text = if (mode == AppMode.SPEAKER_ONLY) {
-                            "Bagikan kode ini ke HP Listener"
+                            stringResource(R.string.pairing_sub_speaker)
                         } else {
-                            "Samakan kode dengan HP Speaker"
+                            stringResource(R.string.pairing_sub_listener)
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -178,7 +180,7 @@ fun PairingSectionCard(
                 ) {
                     Column {
                         Text(
-                            text = "KODE ROOM : PIN",
+                            text = stringResource(R.string.pairing_room_pin_label),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -192,12 +194,22 @@ fun PairingSectionCard(
                     Row {
                         IconButton(onClick = {
                             clipboard.setText(AnnotatedString(relayConfig.pairingCode))
-                            Toast.makeText(context, "Kode pairing disalin", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(
+                                context,
+                                context.getString(R.string.pairing_code_copied),
+                                Toast.LENGTH_SHORT
+                            ).show()
                         }) {
-                            Icon(Icons.Default.ContentCopy, contentDescription = "Salin Kode")
+                            Icon(
+                                Icons.Default.ContentCopy,
+                                contentDescription = stringResource(R.string.pairing_copy_cd)
+                            )
                         }
                         IconButton(onClick = { showQrDialog = true }) {
-                            Icon(Icons.Default.QrCode2, contentDescription = "QR Code")
+                            Icon(
+                                Icons.Default.QrCode2,
+                                contentDescription = stringResource(R.string.pairing_qr_cd)
+                            )
                         }
                     }
                 }
@@ -207,7 +219,7 @@ fun PairingSectionCard(
                 Text(
                     text = connectionState.message,
                     style = MaterialTheme.typography.bodySmall,
-                    color = RedError
+                    color = extraColors.errorColor
                 )
             }
 
@@ -222,7 +234,7 @@ fun PairingSectionCard(
                 ) {
                     Icon(Icons.Default.Link, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Input Kode")
+                    Text(stringResource(R.string.pairing_input_code))
                 }
                 OutlinedButton(
                     onClick = onGenerateNew,
@@ -231,7 +243,7 @@ fun PairingSectionCard(
                 ) {
                     Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Kode Baru")
+                    Text(stringResource(R.string.pairing_new_code))
                 }
             }
 
@@ -240,7 +252,7 @@ fun PairingSectionCard(
                     onClick = onReconnect,
                     modifier = Modifier.align(Alignment.End)
                 ) {
-                    Text("Hubungkan Ulang Relay")
+                    Text(stringResource(R.string.pairing_reconnect))
                 }
             }
         }
@@ -252,7 +264,7 @@ fun PairingSectionCard(
 
         CleanDialog(
             onDismissRequest = { showJoinDialog = false },
-            title = "Masukkan Kode Pairing",
+            title = stringResource(R.string.pairing_dialog_title),
             icon = Icons.Default.Link,
             confirmButton = {
                 Button(
@@ -261,22 +273,26 @@ fun PairingSectionCard(
                         onApplyPairingCode(input)
                             .onSuccess {
                                 showJoinDialog = false
-                                Toast.makeText(context, "Pairing diperbarui", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(
+                                    context,
+                                    context.getString(R.string.pairing_updated),
+                                    Toast.LENGTH_SHORT
+                                ).show()
                             }
                             .onFailure { error = it.message }
                     }
                 ) {
-                    Text("Simpan", fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.action_save), fontWeight = FontWeight.SemiBold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showJoinDialog = false }) {
-                    Text("Batal")
+                    Text(stringResource(R.string.action_cancel))
                 }
             }
         ) {
             Text(
-                text = "Tempel kode ROOM:PIN dari HP pasangan Anda.",
+                text = stringResource(R.string.pairing_dialog_hint),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -286,13 +302,13 @@ fun PairingSectionCard(
                     input = it
                     error = null
                 },
-                label = "Kode Pairing",
+                label = stringResource(R.string.pairing_code_label),
                 placeholder = "PS-8F3K9A:482910",
                 isError = error != null,
                 modifier = Modifier.fillMaxWidth()
             )
             if (error != null) {
-                Text(error!!, color = RedError, style = MaterialTheme.typography.bodySmall)
+                Text(error!!, color = extraColors.errorColor, style = MaterialTheme.typography.bodySmall)
             }
         }
     }
@@ -303,18 +319,22 @@ fun PairingSectionCard(
         }
         CleanDialog(
             onDismissRequest = { showQrDialog = false },
-            title = "QR Pairing (${relayConfig.roomId})",
+            title = stringResource(R.string.pairing_qr_title, relayConfig.roomId),
             icon = Icons.Default.QrCode2,
             confirmButton = {
                 Button(
                     shape = RoundedCornerShape(12.dp),
                     onClick = {
                         clipboard.setText(AnnotatedString(relayConfig.pairingCode))
-                        Toast.makeText(context, "Kode disalin", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(
+                            context,
+                            context.getString(R.string.pairing_code_copied_short),
+                            Toast.LENGTH_SHORT
+                        ).show()
                         showQrDialog = false
                     }
                 ) {
-                    Text("Salin & Tutup", fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.action_copy_and_close), fontWeight = FontWeight.SemiBold)
                 }
             }
         ) {
@@ -326,11 +346,11 @@ fun PairingSectionCard(
                 if (qrBitmap != null) {
                     Image(
                         bitmap = qrBitmap.asImageBitmap(),
-                        contentDescription = "QR Pairing",
+                        contentDescription = stringResource(R.string.pairing_qr_cd),
                         modifier = Modifier
                             .size(210.dp)
                             .clip(RoundedCornerShape(16.dp))
-                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .background(Color.White)
                             .padding(10.dp)
                     )
                 }
@@ -352,13 +372,13 @@ fun SimulatePaymentDialog(
     onSimulate: (MerchantRule, Long) -> Unit
 ) {
     val activeRules = remember(rules) { rules.filter { it.enabled && it.packageNames.isNotEmpty() }.ifEmpty { rules } }
-    var selectedRule by remember { mutableStateOf(activeRules.first()) }
+    var selectedRule by remember(activeRules) { mutableStateOf(activeRules.first()) }
     var expanded by remember { mutableStateOf(false) }
     var amountText by remember { mutableStateOf("25000") }
 
     CleanDialog(
         onDismissRequest = onDismiss,
-        title = "Simulasi Pembayaran",
+        title = stringResource(R.string.simulate_dialog_title),
         icon = Icons.Default.NotificationsActive,
         confirmButton = {
             Button(
@@ -369,17 +389,17 @@ fun SimulatePaymentDialog(
                     onDismiss()
                 }
             ) {
-                Text("Kirim", fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.action_send), fontWeight = FontWeight.SemiBold)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Batal")
+                Text(stringResource(R.string.action_cancel))
             }
         }
     ) {
         Text(
-            text = "Uji suara bel & TTS atau pengiriman ke HP Speaker (nominal simulasi tidak disimpan).",
+            text = stringResource(R.string.simulate_dialog_desc),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -391,7 +411,7 @@ fun SimulatePaymentDialog(
                 value = selectedRule.displayName,
                 onValueChange = {},
                 readOnly = true,
-                label = { Text("Merchant") },
+                label = { Text(stringResource(R.string.simulate_merchant_label)) },
                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
                 shape = RoundedCornerShape(14.dp),
                 colors = cleanTextFieldColors(),
@@ -418,7 +438,7 @@ fun SimulatePaymentDialog(
         CleanTextField(
             value = amountText,
             onValueChange = { amountText = it.filter { ch -> ch.isDigit() } },
-            label = "Nominal (Rp)",
+            label = stringResource(R.string.simulate_amount_label),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.fillMaxWidth()
         )

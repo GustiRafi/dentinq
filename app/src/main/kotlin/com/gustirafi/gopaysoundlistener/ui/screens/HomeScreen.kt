@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -35,7 +36,6 @@ import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -53,11 +53,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.gustirafi.gopaysoundlistener.R
 import com.gustirafi.gopaysoundlistener.audio.PlaybackState
 import com.gustirafi.gopaysoundlistener.audio.TtsStatus
 import com.gustirafi.gopaysoundlistener.data.AppMode
@@ -72,16 +74,14 @@ import com.gustirafi.gopaysoundlistener.ui.components.MerchantLogo
 import com.gustirafi.gopaysoundlistener.ui.components.PairingSectionCard
 import com.gustirafi.gopaysoundlistener.ui.components.PaySoundAppLogo
 import com.gustirafi.gopaysoundlistener.ui.components.SimulatePaymentDialog
-import com.gustirafi.gopaysoundlistener.ui.theme.AmberWarning
+import com.gustirafi.gopaysoundlistener.ui.i18n.localizedDescription
+import com.gustirafi.gopaysoundlistener.ui.i18n.localizedLabel
+import com.gustirafi.gopaysoundlistener.ui.i18n.localizedShortTitle
+import com.gustirafi.gopaysoundlistener.ui.i18n.localizedTitle
 import com.gustirafi.gopaysoundlistener.ui.theme.CleanBottomSheet
 import com.gustirafi.gopaysoundlistener.ui.theme.CleanCard
 import com.gustirafi.gopaysoundlistener.ui.theme.CompactEmptyStateRow
-import com.gustirafi.gopaysoundlistener.ui.theme.GreenSuccess
-import com.gustirafi.gopaysoundlistener.ui.theme.LimeChip
-import com.gustirafi.gopaysoundlistener.ui.theme.LimeDeep
-import com.gustirafi.gopaysoundlistener.ui.theme.LimeHero
-import com.gustirafi.gopaysoundlistener.ui.theme.LimeSoft
-import com.gustirafi.gopaysoundlistener.ui.theme.PositiveGreen
+import com.gustirafi.gopaysoundlistener.ui.theme.LocalPaySoundExtraColors
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -122,11 +122,18 @@ fun HomeScreen(
     onNavigateToHistory: () -> Unit
 ) {
     val context = LocalContext.current
+    val extraColors = LocalPaySoundExtraColors.current
     var showSimulateDialog by remember { mutableStateOf(false) }
     var showModeSheet by remember { mutableStateOf(false) }
     var showHealthSheet by remember { mutableStateOf(false) }
 
-    val enabledRules = remember(rules) { rules.filter { it.enabled && it.packageNames.isNotEmpty() } }
+    // Always reflect the latest enabled rules; show custom apps first so newly added apps are visible right away
+    val enabledRules = remember(rules) {
+        val active = rules.filter { it.enabled && it.packageNames.isNotEmpty() }
+        val custom = active.filter { it.isCustom }.reversed()
+        val builtIn = active.filterNot { it.isCustom }
+        custom + builtIn
+    }
     val timeFmt = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
 
     val needsAttention = (mode != AppMode.SPEAKER_ONLY && !health.notificationListenerGranted) ||
@@ -134,12 +141,8 @@ fun HomeScreen(
         !health.batteryOptimizationIgnored ||
         (mode != AppMode.LISTENER_ONLY && health.ttsStatus !is TtsStatus.Ready)
 
-    val topMerchants = remember(enabledRules) {
-        val distinctBrand = enabledRules.distinctBy { shortMerchantLabel(it.displayName) }
-        (distinctBrand + enabledRules).distinctBy { it.id }.take(5)
-    }
-    val topIcons = remember(topMerchants) {
-        topMerchants.associate { it.id to InstalledAppsHelper.loadIconForPackages(context, it.packageNames) }
+    val merchantIcons = remember(enabledRules) {
+        enabledRules.associate { it.id to InstalledAppsHelper.loadIconForPackages(context, it.packageNames) }
     }
 
     LazyColumn(
@@ -161,7 +164,7 @@ fun HomeScreen(
                     PaySoundAppLogo(size = 40.dp)
                     Column {
                         Text(
-                            text = "Selamat Datang",
+                            text = stringResource(R.string.home_welcome),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -183,7 +186,7 @@ fun HomeScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Notifications,
-                        contentDescription = "Status & Izin",
+                        contentDescription = stringResource(R.string.home_status_permissions_cd),
                         tint = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.size(21.dp)
                     )
@@ -194,7 +197,7 @@ fun HomeScreen(
                                 .padding(9.dp)
                                 .size(8.dp)
                                 .clip(CircleShape)
-                                .background(AmberWarning)
+                                .background(extraColors.warningColor)
                         )
                     }
                 }
@@ -223,7 +226,7 @@ fun HomeScreen(
             item {
                 CleanCard(
                     modifier = Modifier.fillMaxWidth(),
-                    containerColor = LimeSoft,
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
                     cornerRadius = 16.dp
                 ) {
                     Row(
@@ -238,18 +241,22 @@ fun HomeScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Icon(Icons.Default.WarningAmber, contentDescription = null, tint = AmberWarning)
+                            Icon(
+                                Icons.Default.WarningAmber,
+                                contentDescription = null,
+                                tint = extraColors.warningColor
+                            )
                             Column {
                                 Text(
-                                    text = "Akses Notifikasi Belum Aktif",
+                                    text = stringResource(R.string.home_notif_access_inactive_title),
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = LimeDeep
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
                                 )
                                 Text(
-                                    text = "Aktifkan agar pembayaran masuk terbaca.",
+                                    text = stringResource(R.string.home_notif_access_inactive_desc),
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = LimeDeep.copy(alpha = 0.78f)
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f)
                                 )
                             }
                         }
@@ -258,7 +265,7 @@ fun HomeScreen(
                             shape = RoundedCornerShape(10.dp),
                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
                         ) {
-                            Text("Aktifkan", fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(R.string.action_enable), fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -279,25 +286,25 @@ fun HomeScreen(
             }
         }
 
-        // 5. Aplikasi Didengarkan (5 Circular Icons Row)
+        // 5. Listened Apps (Live auto-updating row)
         if (mode != AppMode.SPEAKER_ONLY) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     SectionHeaderRow(
-                        title = "Aplikasi Didengarkan",
-                        actionText = "Lihat semua",
+                        title = stringResource(R.string.home_listened_apps_title, enabledRules.size),
+                        actionText = stringResource(R.string.action_see_all),
                         onActionClick = onNavigateToApps
                     )
 
                     when {
-                        topMerchants.isEmpty() -> {
+                        enabledRules.isEmpty() -> {
                             CompactEmptyStateRow(
                                 icon = Icons.Outlined.Apps,
-                                message = "Belum ada merchant aktif. Ketuk 'Lihat semua' untuk mengaktifkan."
+                                message = stringResource(R.string.home_listened_apps_empty)
                             )
                         }
-                        topMerchants.size == 1 -> {
-                            val singleRule = topMerchants.first()
+                        enabledRules.size == 1 -> {
+                            val singleRule = enabledRules.first()
                             CleanCard(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -315,7 +322,7 @@ fun HomeScreen(
                                     MerchantLogo(
                                         merchantId = singleRule.id,
                                         displayName = singleRule.displayName,
-                                        iconBitmap = topIcons[singleRule.id],
+                                        iconBitmap = merchantIcons[singleRule.id],
                                         size = 44.dp,
                                         cornerRadius = 999.dp
                                     )
@@ -329,7 +336,10 @@ fun HomeScreen(
                                             overflow = TextOverflow.Ellipsis
                                         )
                                         Text(
-                                            text = "${singleRule.category.label} • Aktif didengarkan",
+                                            text = stringResource(
+                                                R.string.home_single_merchant_active,
+                                                singleRule.category.localizedLabel()
+                                            ),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             maxLines = 1,
@@ -337,78 +347,65 @@ fun HomeScreen(
                                         )
                                     }
                                     Surface(
-                                        color = LimeSoft,
+                                        color = MaterialTheme.colorScheme.primaryContainer,
                                         shape = RoundedCornerShape(10.dp)
                                     ) {
                                         Text(
-                                            text = "+ Tambah",
+                                            text = stringResource(R.string.action_add_plus),
                                             style = MaterialTheme.typography.labelMedium,
                                             fontWeight = FontWeight.SemiBold,
-                                            color = LimeDeep,
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer,
                                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                                         )
                                     }
                                 }
                             }
                         }
-                        topMerchants.size < 5 -> {
-                            Row(
+                        else -> {
+                            LazyRow(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                topMerchants.forEach { rule ->
+                                items(enabledRules, key = { it.id }) { rule ->
                                     HomeMerchantCircleItem(
                                         rule = rule,
-                                        iconBitmap = topIcons[rule.id],
+                                        iconBitmap = merchantIcons[rule.id],
                                         onClick = onNavigateToApps,
-                                        modifier = Modifier.width(62.dp)
+                                        modifier = Modifier.width(66.dp)
                                     )
                                 }
-                                Column(
-                                    modifier = Modifier
-                                        .width(62.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .clickable { onNavigateToApps() }
-                                        .padding(vertical = 4.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Box(
+                                item(key = "add_merchant_action") {
+                                    Column(
                                         modifier = Modifier
-                                            .size(48.dp)
-                                            .clip(CircleShape)
-                                            .background(LimeSoft),
-                                        contentAlignment = Alignment.Center
+                                            .width(66.dp)
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .clickable { onNavigateToApps() }
+                                            .padding(vertical = 4.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(6.dp)
                                     ) {
-                                        Icon(
-                                            imageVector = Icons.Default.Add,
-                                            contentDescription = "Tambah merchant",
-                                            tint = LimeDeep,
-                                            modifier = Modifier.size(22.dp)
+                                        Box(
+                                            modifier = Modifier
+                                                .size(48.dp)
+                                                .clip(CircleShape)
+                                                .background(MaterialTheme.colorScheme.primaryContainer),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Add,
+                                                contentDescription = stringResource(R.string.home_add_merchant_cd),
+                                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                modifier = Modifier.size(22.dp)
+                                            )
+                                        }
+                                        Text(
+                                            text = stringResource(R.string.action_add),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            textAlign = TextAlign.Center
                                         )
                                     }
-                                    Text(
-                                        text = "Tambah",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        textAlign = TextAlign.Center
-                                    )
-                                }
-                            }
-                        }
-                        else -> {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                topMerchants.forEach { rule ->
-                                    HomeMerchantCircleItem(
-                                        rule = rule,
-                                        iconBitmap = topIcons[rule.id],
-                                        onClick = onNavigateToApps,
-                                        modifier = Modifier.weight(1f)
-                                    )
                                 }
                             }
                         }
@@ -417,12 +414,12 @@ fun HomeScreen(
             }
         }
 
-        // 6. Pembayaran Terbaru
+        // 6. Recent Payments
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 SectionHeaderRow(
-                    title = "Pembayaran Terbaru",
-                    actionText = "Lihat semua",
+                    title = stringResource(R.string.home_recent_payments),
+                    actionText = stringResource(R.string.action_see_all),
                     onActionClick = onNavigateToHistory
                 )
 
@@ -430,7 +427,7 @@ fun HomeScreen(
                 if (latest.isEmpty()) {
                     CompactEmptyStateRow(
                         icon = Icons.AutoMirrored.Outlined.ReceiptLong,
-                        message = "Belum ada transaksi. Tekan 'Simulasi' di atas untuk mencoba suara."
+                        message = stringResource(R.string.home_recent_payments_empty)
                     )
                 } else {
                     latest.forEachIndexed { idx, ev ->
@@ -464,9 +461,9 @@ fun HomeScreen(
                                 )
                                 Text(
                                     text = if (isPlayingThis) {
-                                        "${timeFmt.format(Date(ev.timestamp))} • Memutar..."
+                                        "${timeFmt.format(Date(ev.timestamp))} • ${stringResource(R.string.home_playing)}"
                                     } else {
-                                        "${timeFmt.format(Date(ev.timestamp))} • Dibacakan"
+                                        "${timeFmt.format(Date(ev.timestamp))} • ${stringResource(R.string.home_status_spoken)}"
                                     },
                                     style = MaterialTheme.typography.labelSmall,
                                     color = if (isPlayingThis) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
@@ -476,7 +473,7 @@ fun HomeScreen(
                                 text = ev.formattedAmount.takeIf { it.isNotBlank() }?.let { "+$it" } ?: "-",
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = PositiveGreen
+                                color = extraColors.positiveAmount
                             )
                         }
                     }
@@ -533,10 +530,11 @@ private fun HeroLimeCard(
     onOpenModeSheet: () -> Unit,
     onToggleSpeakerService: (Boolean) -> Unit
 ) {
+    val extraColors = LocalPaySoundExtraColors.current
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        color = LimeHero
+        color = extraColors.heroCardBg
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -544,17 +542,17 @@ private fun HeroLimeCard(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = "PEMASUKAN HARI INI",
+                    text = stringResource(R.string.home_today_income),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.5.sp,
-                    color = LimeDeep.copy(alpha = 0.85f)
+                    color = extraColors.heroTitleColor
                 )
                 Text(
                     text = PaymentNotificationParser.formatRupiah(todayTotalAmount),
                     fontSize = 30.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    color = Color(0xFF111827)
+                    color = extraColors.heroAmountColor
                 )
             }
 
@@ -566,7 +564,11 @@ private fun HeroLimeCard(
                 if (mode != AppMode.LISTENER_ONLY) {
                     HeroActionPill(
                         icon = if (isPlayingSound) Icons.Default.GraphicEq else Icons.AutoMirrored.Filled.VolumeUp,
-                        label = if (isPlayingSound) "Memutar..." else "Test Suara",
+                        label = if (isPlayingSound) {
+                            stringResource(R.string.home_playing)
+                        } else {
+                            stringResource(R.string.home_test_sound)
+                        },
                         onClick = onTestSound,
                         modifier = Modifier.weight(1f)
                     )
@@ -575,24 +577,23 @@ private fun HeroLimeCard(
                 if (mode == AppMode.SPEAKER_ONLY) {
                     HeroActionPill(
                         icon = if (health.speakerServiceRunning) Icons.Default.Stop else Icons.Default.PlayArrow,
-                        label = if (health.speakerServiceRunning) "Hentikan" else "Jalankan",
+                        label = if (health.speakerServiceRunning) {
+                            stringResource(R.string.action_stop)
+                        } else {
+                            stringResource(R.string.action_start)
+                        },
                         onClick = { onToggleSpeakerService(!health.speakerServiceRunning) },
                         modifier = Modifier.weight(1f)
                     )
                 } else {
                     HeroActionPill(
                         icon = Icons.Default.NotificationsActive,
-                        label = "Simulasi",
+                        label = stringResource(R.string.home_simulate),
                         onClick = onOpenSimulate,
                         modifier = Modifier.weight(1f)
                     )
                 }
 
-                val modeShort = when (mode) {
-                    AppMode.SINGLE_DEVICE -> "1 HP"
-                    AppMode.LISTENER_ONLY -> "Listener"
-                    AppMode.SPEAKER_ONLY -> "Speaker"
-                }
                 val modeIcon = when (mode) {
                     AppMode.SINGLE_DEVICE -> Icons.Default.Smartphone
                     AppMode.LISTENER_ONLY -> Icons.Default.Devices
@@ -600,7 +601,7 @@ private fun HeroLimeCard(
                 }
                 HeroActionPill(
                     icon = modeIcon,
-                    label = modeShort,
+                    label = mode.localizedShortTitle(),
                     onClick = onOpenModeSheet
                 )
             }
@@ -609,7 +610,7 @@ private fun HeroLimeCard(
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
-                color = LimeSoft
+                color = extraColors.heroInnerPanelBg
             ) {
                 Column(
                     modifier = Modifier.padding(12.dp),
@@ -621,24 +622,24 @@ private fun HeroLimeCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "MODE & STATUS",
+                            text = stringResource(R.string.home_mode_and_status),
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 0.5.sp,
-                            color = LimeDeep.copy(alpha = 0.85f)
+                            color = extraColors.heroTitleColor
                         )
                         Box(
                             modifier = Modifier
                                 .size(28.dp)
                                 .clip(CircleShape)
-                                .background(LimeDeep)
+                                .background(extraColors.heroInnerAccentBg)
                                 .clickable { onOpenModeSheet() },
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Add,
-                                contentDescription = "Ubah Mode",
-                                tint = Color.White,
+                                contentDescription = stringResource(R.string.home_change_mode_cd),
+                                tint = extraColors.heroInnerAccentIcon,
                                 modifier = Modifier.size(16.dp)
                             )
                         }
@@ -649,15 +650,20 @@ private fun HeroLimeCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         val (statusLabel, dotColor) = when {
-                            mode == AppMode.SINGLE_DEVICE && health.notificationListenerGranted -> "Aktif" to GreenSuccess
-                            mode == AppMode.SINGLE_DEVICE -> "Perlu Izin" to AmberWarning
-                            connectionState is RelayConnectionState.Connected -> "Terhubung" to GreenSuccess
-                            connectionState is RelayConnectionState.Connecting -> "Konek..." to AmberWarning
-                            else -> "Terputus" to AmberWarning
+                            mode == AppMode.SINGLE_DEVICE && health.notificationListenerGranted ->
+                                stringResource(R.string.home_status_active) to extraColors.successColor
+                            mode == AppMode.SINGLE_DEVICE ->
+                                stringResource(R.string.home_status_needs_permission) to extraColors.warningColor
+                            connectionState is RelayConnectionState.Connected ->
+                                stringResource(R.string.home_status_connected) to extraColors.successColor
+                            connectionState is RelayConnectionState.Connecting ->
+                                stringResource(R.string.home_status_connecting) to extraColors.warningColor
+                            else ->
+                                stringResource(R.string.home_status_disconnected) to extraColors.warningColor
                         }
                         StatusWhitePill(label = statusLabel, dotColor = dotColor)
-                        StatusWhitePill(label = "$todayCount Transaksi")
-                        StatusWhitePill(label = audioConfig.chimeSound.label)
+                        StatusWhitePill(label = stringResource(R.string.home_transactions_count, todayCount))
+                        StatusWhitePill(label = audioConfig.chimeSound.localizedLabel())
                     }
                 }
             }
@@ -672,10 +678,11 @@ private fun HeroActionPill(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val extraColors = LocalPaySoundExtraColors.current
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(10.dp),
-        color = LimeChip,
+        color = extraColors.heroActionBg,
         modifier = modifier
     ) {
         Row(
@@ -686,7 +693,7 @@ private fun HeroActionPill(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = LimeDeep,
+                tint = extraColors.heroActionContent,
                 modifier = Modifier.size(15.dp)
             )
             Spacer(Modifier.width(5.dp))
@@ -694,7 +701,7 @@ private fun HeroActionPill(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
-                color = LimeDeep,
+                color = extraColors.heroActionContent,
                 maxLines = 1
             )
         }
@@ -706,9 +713,10 @@ private fun StatusWhitePill(
     label: String,
     dotColor: Color? = null
 ) {
+    val extraColors = LocalPaySoundExtraColors.current
     Surface(
         shape = RoundedCornerShape(999.dp),
-        color = Color.White
+        color = extraColors.statusPillBg
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
@@ -727,7 +735,7 @@ private fun StatusWhitePill(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.SemiBold,
-                color = LimeDeep,
+                color = extraColors.statusPillContent,
                 maxLines = 1
             )
         }
@@ -740,6 +748,7 @@ private fun SectionHeaderRow(
     actionText: String,
     onActionClick: () -> Unit
 ) {
+    val extraColors = LocalPaySoundExtraColors.current
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -754,7 +763,7 @@ private fun SectionHeaderRow(
             text = actionText,
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.SemiBold,
-            color = PositiveGreen,
+            color = extraColors.positiveAmount,
             modifier = Modifier
                 .clip(RoundedCornerShape(8.dp))
                 .clickable { onActionClick() }
@@ -780,7 +789,7 @@ private fun ModePickerSheet(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Text(
-                text = "Pilih Mode Perangkat",
+                text = stringResource(R.string.home_pick_mode_title),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -794,7 +803,11 @@ private fun ModePickerSheet(
                 CleanCard(
                     onClick = { onSelectMode(option) },
                     cornerRadius = 16.dp,
-                    containerColor = if (selected) LimeSoft else MaterialTheme.colorScheme.surfaceVariant,
+                    containerColor = if (selected) {
+                        MaterialTheme.colorScheme.primaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.surfaceVariant
+                    },
                     border = if (selected) BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary) else null
                 ) {
                     Row(
@@ -812,20 +825,29 @@ private fun ModePickerSheet(
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = option.title,
+                                text = option.localizedTitle(),
                                 style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
+                                color = if (selected) {
+                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                }
                             )
                             Text(
-                                text = option.description,
+                                text = option.localizedDescription(),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = if (selected) {
+                                    MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                }
                             )
                         }
                         if (selected) {
                             Icon(
                                 imageVector = Icons.Default.CheckCircle,
-                                contentDescription = "Aktif",
+                                contentDescription = stringResource(R.string.home_status_active),
                                 tint = MaterialTheme.colorScheme.primary
                             )
                         }
@@ -838,7 +860,13 @@ private fun ModePickerSheet(
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(if (speakerRunning) "Hentikan Layanan Speaker" else "Jalankan Layanan Speaker")
+                    Text(
+                        if (speakerRunning) {
+                            stringResource(R.string.home_stop_speaker_service)
+                        } else {
+                            stringResource(R.string.home_start_speaker_service)
+                        }
+                    )
                 }
             }
         }
@@ -864,44 +892,56 @@ fun SystemHealthSheet(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
-                text = "Status Izin & Sistem",
+                text = stringResource(R.string.health_title),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
 
             if (mode != AppMode.SPEAKER_ONLY) {
                 HealthItemRow(
-                    title = "Akses Notifikasi",
-                    subtitle = if (health.notificationListenerGranted) "Aktif" else "Wajib agar notifikasi pembayaran terbaca.",
+                    title = stringResource(R.string.health_notif_access_title),
+                    subtitle = if (health.notificationListenerGranted) {
+                        stringResource(R.string.home_status_active)
+                    } else {
+                        stringResource(R.string.health_notif_access_missing)
+                    },
                     ok = health.notificationListenerGranted,
-                    actionLabel = "Atur",
+                    actionLabel = stringResource(R.string.action_configure),
                     onAction = onOpenNotificationListenerSettings
                 )
             }
             HealthItemRow(
-                title = "Izin Tampilkan Notifikasi",
-                subtitle = if (health.postNotificationsGranted) "Aktif" else "Diperlukan layanan Speaker latar belakang.",
+                title = stringResource(R.string.health_post_notif_title),
+                subtitle = if (health.postNotificationsGranted) {
+                    stringResource(R.string.home_status_active)
+                } else {
+                    stringResource(R.string.health_post_notif_missing)
+                },
                 ok = health.postNotificationsGranted,
-                actionLabel = "Izinkan",
+                actionLabel = stringResource(R.string.action_allow),
                 onAction = onRequestPostNotificationPermission
             )
             HealthItemRow(
-                title = "Optimasi Baterai",
-                subtitle = if (health.batteryOptimizationIgnored) "Dikecualikan (Stabil)" else "Disarankan dikecualikan agar tidak telat.",
+                title = stringResource(R.string.health_battery_title),
+                subtitle = if (health.batteryOptimizationIgnored) {
+                    stringResource(R.string.health_battery_ok)
+                } else {
+                    stringResource(R.string.health_battery_missing)
+                },
                 ok = health.batteryOptimizationIgnored,
-                actionLabel = "Atur",
+                actionLabel = stringResource(R.string.action_configure),
                 onAction = onOpenBatterySettings
             )
             HealthItemRow(
-                title = "Suara TTS Bahasa Indonesia",
+                title = stringResource(R.string.health_tts_title),
                 subtitle = when (val st = health.ttsStatus) {
-                    TtsStatus.Ready -> "Siap"
-                    TtsStatus.IndonesianNotInstalled -> "Paket suara Indonesia belum terpasang."
-                    TtsStatus.Initializing -> "Menyiapkan mesin TTS..."
+                    TtsStatus.Ready -> stringResource(R.string.health_tts_ready)
+                    TtsStatus.IndonesianNotInstalled -> stringResource(R.string.health_tts_missing)
+                    TtsStatus.Initializing -> stringResource(R.string.health_tts_init)
                     is TtsStatus.Error -> st.message
                 },
                 ok = health.ttsStatus is TtsStatus.Ready,
-                actionLabel = "Cek TTS",
+                actionLabel = stringResource(R.string.health_check_tts),
                 onAction = onOpenTtsSettings
             )
         }
@@ -916,6 +956,7 @@ private fun HealthItemRow(
     actionLabel: String,
     onAction: () -> Unit
 ) {
+    val extraColors = LocalPaySoundExtraColors.current
     CleanCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 14.dp) {
         Row(
             modifier = Modifier
@@ -929,11 +970,11 @@ private fun HealthItemRow(
                 Text(
                     subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (ok) GreenSuccess else AmberWarning
+                    color = if (ok) extraColors.successColor else extraColors.warningColor
                 )
             }
             if (ok) {
-                Icon(Icons.Default.CheckCircle, contentDescription = null, tint = GreenSuccess)
+                Icon(Icons.Default.CheckCircle, contentDescription = null, tint = extraColors.successColor)
             } else {
                 FilledTonalButton(onClick = onAction, shape = RoundedCornerShape(10.dp)) {
                     Text(actionLabel)
@@ -977,16 +1018,5 @@ private fun HomeMerchantCircleItem(
 }
 
 private fun shortMerchantLabel(name: String): String {
-    val first = name.substringBefore("/").trim()
-    return when {
-        first.contains("GoPay", ignoreCase = true) -> "GoPay"
-        first.contains("DANA", ignoreCase = true) -> "DANA"
-        first.contains("OVO", ignoreCase = true) -> "OVO"
-        first.contains("Shopee", ignoreCase = true) -> "Shopee"
-        first.contains("BCA", ignoreCase = true) -> "BCA"
-        first.contains("BRI", ignoreCase = true) -> "BRI"
-        first.contains("Mandiri", ignoreCase = true) -> "Mandiri"
-        first.contains("BNI", ignoreCase = true) -> "BNI"
-        else -> first.substringBefore(" ").take(8)
-    }
+    return name.substringBefore("/").trim().ifBlank { name }
 }
