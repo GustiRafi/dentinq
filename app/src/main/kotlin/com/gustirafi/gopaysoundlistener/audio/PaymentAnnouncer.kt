@@ -31,6 +31,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.resume
 
 sealed interface TtsStatus {
@@ -38,6 +39,17 @@ sealed interface TtsStatus {
     data object Ready : TtsStatus
     data object IndonesianNotInstalled : TtsStatus
     data class Error(val message: String) : TtsStatus
+}
+
+sealed interface PlaybackState {
+    data object Idle : PlaybackState
+    data class Playing(
+        val label: String,
+        val chimeOption: ChimeSoundOption? = null,
+        val voiceName: String? = null,
+        val eventId: String? = null,
+        val isTest: Boolean = false
+    ) : PlaybackState
 }
 
 class PaymentAnnouncer(
@@ -50,7 +62,11 @@ class PaymentAnnouncer(
         val overrideCustomUri: String? = null,
         val overrideVoiceName: String? = null,
         val chimeOnly: Boolean = false,
-        val voiceOnly: Boolean = false
+        val voiceOnly: Boolean = false,
+        val isPreview: Boolean = false,
+        val previewGen: Int = 0,
+        val eventId: String? = null,
+        val playingLabel: String = "Memutar suara..."
     )
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -63,14 +79,25 @@ class PaymentAnnouncer(
     private val _availableVoices = MutableStateFlow<List<TtsVoiceOption>>(emptyList())
     val availableVoices: StateFlow<List<TtsVoiceOption>> = _availableVoices.asStateFlow()
 
+    private val _playbackState = MutableStateFlow<PlaybackState>(PlaybackState.Idle)
+    val playbackState: StateFlow<PlaybackState> = _playbackState.asStateFlow()
+
     private var tts: TextToSpeech? = null
     private var initDeferred = CompletableDeferred<Boolean>()
     private val pendingUtterances = mutableMapOf<String, CompletableDeferred<Unit>>()
+
+    private val previewGeneration = AtomicInteger(0)
+    private var activePreviewPlayer: MediaPlayer? = null
+    private var activePreviewContinuation: (() -> Unit)? = null
+    private var isCurrentlyPlayingPreview = false
 
     init {
         initTts()
         scope.launch {
             for (request in queue) {
+                if (request.isPreview && request.previewGen != previewGeneration.get()) {
+                    continue
+                }
                 playSequential(request)
             }
         }
@@ -85,7 +112,13 @@ class PaymentAnnouncer(
             amount = event.amount,
             fallbackBody = event.rawText
         )
-        queue.trySend(AnnouncementRequest(text = text))
+        queue.trySend(
+            AnnouncementRequest(
+                text = text,
+                eventId = event.eventId,
+                playingLabel = "${event.merchantName} ${event.formattedAmount}".trim()
+            )
+        )
     }
 
     fun enqueueTest(merchantName: String = "GoPay", amount: Long = 25000L) {
@@ -95,16 +128,32 @@ class PaymentAnnouncer(
             merchantName = merchantName,
             amount = amount
         )
-        queue.trySend(AnnouncementRequest(text = text))
+        val gen = previewGeneration.incrementAndGet()
+        interruptActivePreview()
+        queue.trySend(
+            AnnouncementRequest(
+                text = text,
+                overrideChime = config.chimeSound,
+                overrideVoiceName = config.selectedVoiceName,
+                isPreview = true,
+                previewGen = gen,
+                playingLabel = "Test Suara"
+            )
+        )
     }
 
     fun previewChime(option: ChimeSoundOption, customUri: String? = null) {
+        val gen = previewGeneration.incrementAndGet()
+        interruptActivePreview()
         queue.trySend(
             AnnouncementRequest(
                 text = "",
                 overrideChime = option,
                 overrideCustomUri = customUri,
-                chimeOnly = true
+                chimeOnly = true,
+                isPreview = true,
+                previewGen = gen,
+                playingLabel = option.label
             )
         )
     }
@@ -116,13 +165,34 @@ class PaymentAnnouncer(
             merchantName = "GoPay",
             amount = 25000L
         )
+        val gen = previewGeneration.incrementAndGet()
+        interruptActivePreview()
         queue.trySend(
             AnnouncementRequest(
                 text = text,
                 overrideVoiceName = voiceName,
-                voiceOnly = true
+                voiceOnly = true,
+                isPreview = true,
+                previewGen = gen,
+                playingLabel = "Preview Suara TTS"
             )
         )
+    }
+
+    private fun interruptActivePreview() {
+        if (!isCurrentlyPlayingPreview) return
+        runCatching {
+            activePreviewPlayer?.let { mp ->
+                if (mp.isPlaying) mp.stop()
+                mp.release()
+            }
+        }
+        activePreviewPlayer = null
+        activePreviewContinuation?.invoke()
+        activePreviewContinuation = null
+        runCatching { tts?.stop() }
+        pendingUtterances.values.forEach { it.complete(Unit) }
+        pendingUtterances.clear()
     }
 
     fun reinitializeTts() {
@@ -217,6 +287,15 @@ class PaymentAnnouncer(
         val shouldSpeak = !request.chimeOnly && (request.voiceOnly || config.ttsEnabled)
         if (!shouldPlayChime && !shouldSpeak) return
 
+        isCurrentlyPlayingPreview = request.isPreview
+        _playbackState.value = PlaybackState.Playing(
+            label = request.playingLabel,
+            chimeOption = if (request.chimeOnly) request.overrideChime else null,
+            voiceName = if (request.voiceOnly) request.overrideVoiceName else null,
+            eventId = request.eventId,
+            isTest = request.isPreview && !request.chimeOnly && !request.voiceOnly
+        )
+
         val previousVolume = maybeBoostVolume(config)
         val focusRequest = requestAudioFocus()
 
@@ -224,17 +303,22 @@ class PaymentAnnouncer(
             if (shouldPlayChime) {
                 val chime = request.overrideChime ?: config.chimeSound
                 val customUri = request.overrideCustomUri ?: config.customChimeUri
-                playChimeSuspending(chime, customUri)
+                playChimeSuspending(chime, customUri, request.isPreview)
             }
             if (shouldSpeak && request.text.isNotBlank()) {
+                if (request.isPreview && request.previewGen != previewGeneration.get()) return
                 val voiceName = if (request.voiceOnly) request.overrideVoiceName else config.selectedVoiceName
                 speakSuspending(request.text, config, voiceName)
             }
         } catch (t: Throwable) {
             Log.e(TAG, "Audio playback error", t)
         } finally {
+            isCurrentlyPlayingPreview = false
+            activePreviewPlayer = null
+            activePreviewContinuation = null
             abandonAudioFocus(focusRequest)
             restoreVolume(previousVolume)
+            _playbackState.value = PlaybackState.Idle
         }
     }
 
@@ -276,43 +360,54 @@ class PaymentAnnouncer(
         audioManager.abandonAudioFocusRequest(req)
     }
 
-    private suspend fun playChimeSuspending(option: ChimeSoundOption, customUri: String?) =
-        withTimeoutOrNull(4000L) {
-            withContext(Dispatchers.Main) {
-                suspendCancellableCoroutine<Unit> { cont ->
-                    val player = createChimePlayer(option, customUri)
-                    if (player == null) {
-                        if (cont.isActive) cont.resume(Unit)
-                        return@suspendCancellableCoroutine
-                    }
-                    player.setAudioAttributes(
-                        AudioAttributes.Builder()
-                            .setUsage(AudioAttributes.USAGE_MEDIA)
-                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                            .build()
-                    )
-                    player.setOnCompletionListener { mp ->
-                        mp.release()
-                        if (cont.isActive) cont.resume(Unit)
-                    }
-                    player.setOnErrorListener { mp, _, _ ->
-                        mp.release()
-                        if (cont.isActive) cont.resume(Unit)
-                        true
-                    }
-                    cont.invokeOnCancellation {
-                        runCatching {
-                            if (player.isPlaying) player.stop()
-                            player.release()
-                        }
-                    }
-                    runCatching { player.start() }.onFailure {
-                        player.release()
+    private suspend fun playChimeSuspending(
+        option: ChimeSoundOption,
+        customUri: String?,
+        isPreview: Boolean
+    ) = withTimeoutOrNull(4000L) {
+        withContext(Dispatchers.Main) {
+            suspendCancellableCoroutine<Unit> { cont ->
+                val player = createChimePlayer(option, customUri)
+                if (player == null) {
+                    if (cont.isActive) cont.resume(Unit)
+                    return@suspendCancellableCoroutine
+                }
+                if (isPreview) {
+                    activePreviewPlayer = player
+                    activePreviewContinuation = {
                         if (cont.isActive) cont.resume(Unit)
                     }
                 }
+                player.setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build()
+                )
+                player.setOnCompletionListener { mp ->
+                    runCatching { mp.release() }
+                    if (activePreviewPlayer === mp) activePreviewPlayer = null
+                    if (cont.isActive) cont.resume(Unit)
+                }
+                player.setOnErrorListener { mp, _, _ ->
+                    runCatching { mp.release() }
+                    if (activePreviewPlayer === mp) activePreviewPlayer = null
+                    if (cont.isActive) cont.resume(Unit)
+                    true
+                }
+                cont.invokeOnCancellation {
+                    runCatching {
+                        if (player.isPlaying) player.stop()
+                        player.release()
+                    }
+                }
+                runCatching { player.start() }.onFailure {
+                    runCatching { player.release() }
+                    if (cont.isActive) cont.resume(Unit)
+                }
             }
         }
+    }
 
     private fun createChimePlayer(option: ChimeSoundOption, customUri: String?): MediaPlayer? {
         if (option == ChimeSoundOption.CUSTOM && !customUri.isNullOrBlank()) {
