@@ -542,7 +542,11 @@ fun SettingsScreen(
                         RelayConnectionState.Connecting ->
                             stringResource(R.string.settings_relay_connecting, relayConfig.roomId)
                         RelayConnectionState.Disconnected ->
-                            stringResource(R.string.settings_relay_disconnected, relayConfig.roomId, relayConfig.deviceName)
+                            stringResource(
+                                R.string.settings_relay_disconnected,
+                                relayConfig.roomId.ifBlank { "-" },
+                                relayConfig.deviceName
+                            )
                         is RelayConnectionState.Error ->
                             stringResource(R.string.settings_relay_error, relayConfig.deviceName)
                     }

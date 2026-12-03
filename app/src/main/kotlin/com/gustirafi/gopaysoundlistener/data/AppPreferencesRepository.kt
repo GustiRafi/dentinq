@@ -52,6 +52,9 @@ class AppPreferencesRepository(context: Context) {
     fun setAppMode(mode: AppMode) {
         prefs.edit().putString(KEY_APP_MODE, mode.name).apply()
         _appMode.value = mode
+        if (mode == AppMode.LISTENER_ONLY && !_relayConfig.value.isPaired) {
+            generateNewPairing()
+        }
     }
 
     fun toggleMerchant(ruleId: String, enabled: Boolean) {
@@ -235,7 +238,7 @@ class AppPreferencesRepository(context: Context) {
             password = prefs.getString(KEY_BROKER_PASS, "").orEmpty(),
             playLocalSoundInListenerMode = prefs.getBoolean(KEY_LOCAL_SOUND_LISTENER, false)
         )
-        if (!config.isPaired) {
+        if (!config.isPaired && _appMode.value == AppMode.LISTENER_ONLY) {
             val (newRoomId, newPin) = createRandomPairing()
             val generated = config.copy(roomId = newRoomId, pin = newPin)
             persistRelayConfig(generated)
