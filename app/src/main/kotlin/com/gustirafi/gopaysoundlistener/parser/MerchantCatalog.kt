@@ -57,7 +57,7 @@ object MerchantCatalog {
             ),
             positiveKeywords = commonPositiveKeywords + listOf("transaksi gopay", "pembayaran qris", "gopay"),
             negativeKeywords = commonNegativeKeywords,
-            enabled = true
+            enabled = false
         ),
         MerchantRule(
             id = "gopay",
@@ -70,7 +70,7 @@ object MerchantCatalog {
             ),
             positiveKeywords = commonPositiveKeywords + listOf("terima saldo", "masuk ke gopay"),
             negativeKeywords = commonNegativeKeywords + listOf("driver", "pesanan makanan", "goride", "gocar"),
-            enabled = true
+            enabled = false
         ),
         MerchantRule(
             id = "dana_bisnis",
@@ -79,7 +79,7 @@ object MerchantCatalog {
             packageNames = listOf("id.dana.kasir", "id.dana.merchant"),
             positiveKeywords = commonPositiveKeywords + listOf("transaksi masuk", "dana bisnis", "dana kasir"),
             negativeKeywords = commonNegativeKeywords,
-            enabled = true
+            enabled = false
         ),
         MerchantRule(
             id = "dana",
@@ -88,7 +88,7 @@ object MerchantCatalog {
             packageNames = listOf("id.dana"),
             positiveKeywords = commonPositiveKeywords + listOf("kirim dana", "saldo dana bertambah", "menerima rp"),
             negativeKeywords = commonNegativeKeywords + listOf("dana kaget"),
-            enabled = true
+            enabled = false
         ),
         MerchantRule(
             id = "ovo_merchant",
@@ -97,7 +97,7 @@ object MerchantCatalog {
             packageNames = listOf("com.grab.merchant", "id.ovo.merchant"),
             positiveKeywords = commonPositiveKeywords,
             negativeKeywords = commonNegativeKeywords,
-            enabled = true
+            enabled = false
         ),
         MerchantRule(
             id = "ovo",
@@ -106,7 +106,7 @@ object MerchantCatalog {
             packageNames = listOf("ovo.id"),
             positiveKeywords = commonPositiveKeywords + listOf("ovo cash", "masuk sebesar"),
             negativeKeywords = commonNegativeKeywords,
-            enabled = true
+            enabled = false
         ),
         MerchantRule(
             id = "shopee_partner",
@@ -115,7 +115,7 @@ object MerchantCatalog {
             packageNames = listOf("com.shopeepay.merchant.id", "com.shopee.merchant.id"),
             positiveKeywords = commonPositiveKeywords + listOf("shopeepay", "pembayaran"),
             negativeKeywords = commonNegativeKeywords,
-            enabled = true
+            enabled = false
         ),
         MerchantRule(
             id = "shopeepay",
@@ -124,7 +124,7 @@ object MerchantCatalog {
             packageNames = listOf("com.shopeepay.id", "com.shopee.pay.id", "com.shopee.id"),
             positiveKeywords = commonPositiveKeywords + listOf("menerima shopeepay", "uang masuk"),
             negativeKeywords = commonNegativeKeywords + listOf("pesanan sedang", "paket", "shopee live", "gratis ongkir"),
-            enabled = true
+            enabled = false
         ),
         MerchantRule(
             id = "bca_mobile",
@@ -133,7 +133,7 @@ object MerchantCatalog {
             packageNames = listOf("com.bca"),
             positiveKeywords = commonPositiveKeywords + listOf("kredit", "dana masuk", "qr", "transfer dari"),
             negativeKeywords = commonNegativeKeywords + listOf("debet", "debit"),
-            enabled = true
+            enabled = false
         ),
         MerchantRule(
             id = "mybca",
@@ -142,7 +142,7 @@ object MerchantCatalog {
             packageNames = listOf("com.bca.mybca.omni.android"),
             positiveKeywords = commonPositiveKeywords + listOf("kredit", "dana masuk", "qr"),
             negativeKeywords = commonNegativeKeywords + listOf("debet", "debit"),
-            enabled = true
+            enabled = false
         ),
         MerchantRule(
             id = "brimo",
@@ -151,7 +151,7 @@ object MerchantCatalog {
             packageNames = listOf("id.co.bri.brimo", "id.co.bri.merchant"),
             positiveKeywords = commonPositiveKeywords + listOf("transaksi masuk", "kredit", "qris bri"),
             negativeKeywords = commonNegativeKeywords + listOf("debet", "debit"),
-            enabled = true
+            enabled = false
         ),
         MerchantRule(
             id = "livin_mandiri",
@@ -160,7 +160,7 @@ object MerchantCatalog {
             packageNames = listOf("id.bmri.livin", "id.bmri.livinmerchant"),
             positiveKeywords = commonPositiveKeywords + listOf("dana masuk", "uang masuk", "livin' merchant"),
             negativeKeywords = commonNegativeKeywords + listOf("transaksi keluar"),
-            enabled = true
+            enabled = false
         ),
         MerchantRule(
             id = "bni",
@@ -169,7 +169,7 @@ object MerchantCatalog {
             packageNames = listOf("id.co.bni.wondr", "id.bni.wondr", "src.com.bni", "com.bni"),
             positiveKeywords = commonPositiveKeywords + listOf("dana masuk", "kredit"),
             negativeKeywords = commonNegativeKeywords + listOf("debet", "debit"),
-            enabled = true
+            enabled = false
         ),
         MerchantRule(
             id = "seabank",
@@ -178,7 +178,7 @@ object MerchantCatalog {
             packageNames = listOf("id.co.bankbkemobile.digitalbank"),
             positiveKeywords = commonPositiveKeywords + listOf("menerima transfer", "dana masuk"),
             negativeKeywords = commonNegativeKeywords,
-            enabled = true
+            enabled = false
         ),
         MerchantRule(
             id = "jago",

@@ -68,7 +68,7 @@ data class MerchantRule(
     val negativeKeywords: List<String>,
     val amountRegexPatterns: List<String> = DEFAULT_AMOUNT_PATTERNS,
     val filterMode: FilterMode = FilterMode.STRICT_INCOMING,
-    val enabled: Boolean = true,
+    val enabled: Boolean = false,
     val isCustom: Boolean = false,
     val customSpeechTemplate: String? = null
 ) {
@@ -105,7 +105,7 @@ data class MerchantRule(
                 .ifEmpty { DEFAULT_AMOUNT_PATTERNS },
             filterMode = FilterMode.entries.find { it.name == obj.optString("filterMode") }
                 ?: FilterMode.STRICT_INCOMING,
-            enabled = obj.optBoolean("enabled", true),
+            enabled = obj.optBoolean("enabled", false),
             isCustom = obj.optBoolean("isCustom", false),
             customSpeechTemplate = obj.optString("customSpeechTemplate", "")
                 .takeIf { it.isNotBlank() && it != "null" }

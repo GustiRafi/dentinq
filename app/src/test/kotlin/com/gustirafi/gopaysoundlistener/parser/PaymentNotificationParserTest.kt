@@ -8,7 +8,14 @@ import org.junit.Test
 
 class PaymentNotificationParserTest {
 
-    private val rules = MerchantCatalog.defaultRules()
+    private val rules = MerchantCatalog.defaultRules().map {
+        if (it.packageNames.isNotEmpty()) it.copy(enabled = true) else it
+    }
+
+    @Test
+    fun defaultRulesStartDisabledOnFreshInstall() {
+        assertTrue(MerchantCatalog.defaultRules().none { it.enabled })
+    }
 
     @Test
     fun parsesGoPayMerchantAndDanaAndBcaNotifications() {
