@@ -21,9 +21,8 @@ Aplikasi Android berbasis **Kotlin & Jetpack Compose** yang mendeteksi notifikas
   - 5 nada bel bawaan (*Classic*, *Modern*, *Coin*, *Soft*, *Alert*) + dukungan **audio kustom (MP3/WAV)** dari penyimpanan perangkat.
   - Pilihan karakter suara TTS, pengaturan kecepatan bicara (*speech rate*), *pitch*, preset/template kalimat (`{merchant}` & `{amount}`), serta opsi naikkan volume media otomatis (*auto boost volume*).
   - Formatter nominal Bahasa Indonesia (`IndonesianNumberFormatter`) untuk pelafalan angka Rupiah yang natural.
-- **Riwayat Transaksi & Log Notifikasi Mentah**:
-  - Ringkasan total pemasukan & jumlah transaksi harian, pencarian transaksi, serta tombol putar ulang suara (*replay*).
-  - Tab **Log Notifikasi** untuk menginspeksi notifikasi mentah yang masuk dan menambahkannya ke daftar aplikasi terpantau dalam 1 ketukan.
+- **Riwayat Transaksi**:
+  - Ringkasan total pemasukan & jumlah transaksi harian, pencarian transaksi, serta tombol putar/hentikan suara (*play/stop toggle*).
 - **Dark Mode & Light Mode**:
   - Tema adaptif penuh (termasuk Hero Card, status pill, bottom sheet, dialog, dan system bar) dengan **toggle switch Mode Gelap** di menu Pengaturan (default mengikuti tema sistem).
 - **Multibahasa (i18n)**:
@@ -104,7 +103,6 @@ app/src/
 │   │   ├── MainActivity.kt                     # Entry point, bottom bar, theme & language wrapper
 │   │   ├── PaySoundApplication.kt              # Singleton dependencies & mode/service observer
 │   │   ├── PaymentNotificationListener.kt      # NotificationListenerService
-│   │   ├── NotificationLog.kt                  # In-memory raw notification inspector log
 │   │   ├── audio/
 │   │   │   ├── IndonesianNumberFormatter.kt    # Konversi nominal Rupiah ke teks bahasa Indonesia
 │   │   │   └── PaymentAnnouncer.kt             # Antrean audio Chime + Android TextToSpeech
@@ -130,7 +128,7 @@ app/src/
 │   │       ├── screens/
 │   │       │   ├── HomeScreen.kt               # Beranda (Hero card, live listened apps, recent tx)
 │   │       │   ├── AppsScreen.kt               # Kelola merchant & aplikasi kustom
-│   │       │   ├── HistoryScreen.kt            # Riwayat transaksi & log notifikasi mentah
+│   │       │   ├── HistoryScreen.kt            # Riwayat transaksi harian & play/stop replay
 │   │       │   └── SettingsScreen.kt           # Pengaturan tema, bahasa, audio, filter, & relay
 │   │       └── theme/
 │   │           └── PaySoundTheme.kt            # Light/Dark color scheme & komponen UI bersama
@@ -189,5 +187,5 @@ adb shell am start -n com.gustirafi.gopaysoundlistener/.MainActivity
 - **Suara TTS tidak keluar / bahasa salah**: Pastikan paket suara **Bahasa Indonesia** sudah terpasang di *Pengaturan Android → Text-to-Speech* (bisa diakses lewat menu **Status Izin & Sistem → Cek TTS**).
 - **Notifikasi tidak terbaca**:
   1. Pastikan izin **Akses Notifikasi** aktif dan aplikasi target sudah diaktifkan di tab **Aplikasi**.
-  2. Cek tab **Riwayat → Log Notifikasi** untuk melihat teks notifikasi mentah yang masuk, lalu sesuaikan kata kunci/mode filter lewat editor aturan merchant dan gunakan tombol **Uji Parser**.
+  2. Sesuaikan kata kunci atau mode filter lewat editor aturan merchant di tab **Aplikasi** dan gunakan tombol **Uji Parser**.
 - **Mode 2 HP (Relay) terputus**: Pastikan kode `ROOM:PIN` di kedua HP identik, koneksi internet aktif, dan optimasi baterai dikecualikan di HP Speaker.

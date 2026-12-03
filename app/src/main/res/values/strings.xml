@@ -144,8 +144,6 @@
 
     <!-- History Screen -->
     <string name="history_title">History</string>
-    <string name="history_tab_transactions">Transactions (%1$d)</string>
-    <string name="history_tab_logs">Notification Log (%1$d)</string>
     <string name="history_today_total">Today\'s Total</string>
     <string name="history_today_incoming">%1$d Incoming</string>
     <string name="history_search_tx">Search transaction history...</string>
@@ -154,11 +152,6 @@
     <string name="history_empty_title">No Payments Yet</string>
     <string name="history_empty_subtitle">Payments detected or received from the Listener phone will appear here.</string>
     <string name="history_section_today">Today</string>
-    <string name="history_search_logs">Search app or notification content...</string>
-    <string name="history_logs_empty_title">No Incoming Notifications</string>
-    <string name="history_logs_empty_subtitle">All incoming notifications on this phone will be logged here so you can inspect them or add them to monitored apps.</string>
-    <string name="history_monitor_this_app">Monitor This App</string>
-    <string name="history_pkg_added">%1$s added</string>
     <string name="history_status_failed">Send Failed</string>
     <string name="history_status_sending">Sending...</string>
     <string name="history_status_from_listener">From Listener</string>

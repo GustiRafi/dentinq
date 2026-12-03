@@ -144,8 +144,6 @@
 
     <!-- History Screen -->
     <string name="history_title">Riwayat</string>
-    <string name="history_tab_transactions">Transaksi (%1$d)</string>
-    <string name="history_tab_logs">Log Notifikasi (%1$d)</string>
     <string name="history_today_total">Total Hari Ini</string>
     <string name="history_today_incoming">%1$d Masuk</string>
     <string name="history_search_tx">Cari riwayat transaksi...</string>
@@ -154,11 +152,6 @@
     <string name="history_empty_title">Belum Ada Pembayaran</string>
     <string name="history_empty_subtitle">Transaksi yang terdeteksi atau diterima dari HP Listener akan tampil di sini.</string>
     <string name="history_section_today">Hari Ini</string>
-    <string name="history_search_logs">Cari aplikasi atau isi notifikasi...</string>
-    <string name="history_logs_empty_title">Belum Ada Notifikasi Masuk</string>
-    <string name="history_logs_empty_subtitle">Semua notifikasi yang masuk ke HP akan tercatat di sini supaya Anda bisa mengecek teksnya atau menambahkannya ke aplikasi terpantau.</string>
-    <string name="history_monitor_this_app">Pantau App Ini</string>
-    <string name="history_pkg_added">%1$s ditambahkan</string>
     <string name="history_status_failed">Gagal Kirim</string>
     <string name="history_status_sending">Mengirim...</string>
     <string name="history_status_from_listener">Dari Listener</string>

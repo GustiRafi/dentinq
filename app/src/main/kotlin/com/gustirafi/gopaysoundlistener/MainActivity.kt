@@ -277,7 +277,6 @@ private fun PaySoundRootScreen(
     val audioConfig by app.prefsRepo.audioConfig.collectAsState()
     val filterConfig by app.prefsRepo.filterConfig.collectAsState()
     val events by app.historyStore.events.collectAsState()
-    val rawLogs by NotificationLog.entriesFlow.collectAsState()
     val connectionState by app.relayManager.connectionState.collectAsState()
     val ttsStatus by app.announcer.ttsStatus.collectAsState()
     val availableVoices by app.announcer.availableVoices.collectAsState()
@@ -424,18 +423,11 @@ private fun PaySoundRootScreen(
 
                 NavTab.HISTORY -> HistoryScreen(
                     events = events,
-                    rawLogs = rawLogs,
                     todayCount = todayCount,
                     todayTotalAmount = todayTotalAmount,
-                    monitoredPackages = rules.flatMap { it.packageNames }.toSet(),
                     playbackState = playbackState,
                     onReplaySound = { event -> app.announcer.toggleReplayPayment(event) },
-                    onClearHistory = { app.historyStore.clear() },
-                    onClearRawLogs = { NotificationLog.clear() },
-                    onMonitorPackage = { pkg ->
-                        val shortName = pkg.substringAfterLast('.').replaceFirstChar { it.uppercase() }
-                        app.prefsRepo.addCustomAppRule(shortName, pkg)
-                    }
+                    onClearHistory = { app.historyStore.clear() }
                 )
 
                 NavTab.SETTINGS -> SettingsScreen(
