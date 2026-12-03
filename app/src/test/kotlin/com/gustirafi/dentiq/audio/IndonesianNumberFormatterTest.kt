@@ -26,5 +26,21 @@ class IndonesianNumberFormatterTest {
             amount = 50_000L
         )
         assertEquals("Pembayaran GoPay Merchant sebesar lima puluh ribu rupiah telah diterima", speech)
+
+        val withSender = IndonesianNumberFormatter.buildAnnouncementText(
+            template = "Pembayaran {merchant} sebesar {amount} dari {sender} telah diterima",
+            merchantName = "DANA",
+            amount = 25_000L,
+            senderName = "Budi"
+        )
+        assertEquals("Pembayaran DANA sebesar dua puluh lima ribu rupiah dari Budi telah diterima", withSender)
+
+        val withoutSender = IndonesianNumberFormatter.buildAnnouncementText(
+            template = "Pembayaran {merchant} sebesar {amount} dari {sender} telah diterima",
+            merchantName = "DANA",
+            amount = 25_000L,
+            senderName = ""
+        )
+        assertEquals("Pembayaran DANA sebesar dua puluh lima ribu rupiah telah diterima", withoutSender)
     }
 }

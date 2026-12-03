@@ -19,14 +19,23 @@ object IndonesianNumberFormatter {
         template: String,
         merchantName: String,
         amount: Long?,
-        fallbackBody: String = ""
+        fallbackBody: String = "",
+        senderName: String = ""
     ): String {
         val cleanMerchant = merchantName.trim().ifBlank { "QRIS" }
+        val cleanSender = senderName.trim()
         return if (amount != null && amount > 0L) {
-            template
+            var text = template
                 .replace("{merchant}", cleanMerchant)
                 .replace("{amount}", formatCurrencySpeech(amount))
-                .trim()
+            text = if (cleanSender.isNotEmpty()) {
+                text.replace("{sender}", cleanSender)
+            } else {
+                text
+                    .replace(Regex("""(?i)\b(?:dari|from|oleh)\s*\{sender\}"""), "")
+                    .replace("{sender}", "")
+            }
+            text.replace(Regex("""\s+"""), " ").trim()
         } else {
             val detail = fallbackBody.trim().take(120)
             if (detail.isNotEmpty()) {

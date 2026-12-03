@@ -132,6 +132,7 @@ data class PaymentEvent(
     val rawText: String,
     val timestamp: Long,
     val sourceDeviceName: String = "",
+    val senderName: String = "",
     val deliveryStatus: DeliveryStatus = DeliveryStatus.LOCAL_ONLY,
     val isSimulation: Boolean = false
 ) {
@@ -146,6 +147,7 @@ data class PaymentEvent(
         put("rawText", rawText)
         put("timestamp", timestamp)
         put("sourceDeviceName", sourceDeviceName)
+        put("senderName", senderName)
         put("deliveryStatus", deliveryStatus.name)
         put("isSimulation", isSimulation)
     }
@@ -162,6 +164,7 @@ data class PaymentEvent(
             rawText = obj.optString("rawText", ""),
             timestamp = obj.optLong("timestamp", System.currentTimeMillis()),
             sourceDeviceName = obj.optString("sourceDeviceName", ""),
+            senderName = obj.optString("senderName", ""),
             deliveryStatus = DeliveryStatus.entries.find { it.name == obj.optString("deliveryStatus") }
                 ?: DeliveryStatus.LOCAL_ONLY,
             isSimulation = obj.optBoolean("isSimulation", false)
@@ -228,7 +231,8 @@ data class AudioConfig(
     val pitch: Float = 1.0f,
     val overrideVolume: Boolean = false,
     val targetVolumePercent: Int = 85,
-    val pauseOtherMedia: Boolean = true
+    val pauseOtherMedia: Boolean = true,
+    val repeatCount: Int = 1
 ) {
     companion object {
         const val DEFAULT_TEMPLATE = "Pembayaran {merchant} sebesar {amount} telah diterima"
@@ -237,7 +241,8 @@ data class AudioConfig(
             "Formal" to "Pembayaran {merchant} sebesar {amount} telah diterima",
             "Singkat" to "{merchant}, {amount}",
             "Ramah" to "Terima kasih, pembayaran {merchant} {amount} masuk",
-            "Nominal Saja" to "Uang masuk {amount}"
+            "Nominal Saja" to "Uang masuk {amount}",
+            "Dengan Pengirim" to "Pembayaran {merchant} sebesar {amount} dari {sender} telah diterima"
         )
     }
 }

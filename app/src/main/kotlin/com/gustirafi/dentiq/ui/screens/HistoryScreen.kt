@@ -261,7 +261,8 @@ private fun PaymentEventRow(
                     event.deliveryStatus == DeliveryStatus.RECEIVED_REMOTE -> stringResource(R.string.history_status_from_listener)
                     else -> stringResource(R.string.home_status_spoken)
                 }
-                val sub = "$timeLabel • $statusWord"
+                val senderPart = event.senderName.takeIf { it.isNotBlank() }?.let { " • $it" }.orEmpty()
+                val sub = "$timeLabel$senderPart • $statusWord"
                 val subColor = when {
                     isPlaying -> MaterialTheme.colorScheme.primary
                     event.deliveryStatus == DeliveryStatus.FAILED -> extraColors.errorColor

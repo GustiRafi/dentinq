@@ -765,7 +765,8 @@ private fun VoiceSettingsSheet(
         stringResource(R.string.voice_preset_formal) to AudioConfig.SPEECH_PRESETS[0].second,
         stringResource(R.string.voice_preset_short) to AudioConfig.SPEECH_PRESETS[1].second,
         stringResource(R.string.voice_preset_friendly) to AudioConfig.SPEECH_PRESETS[2].second,
-        stringResource(R.string.voice_preset_amount_only) to AudioConfig.SPEECH_PRESETS[3].second
+        stringResource(R.string.voice_preset_amount_only) to AudioConfig.SPEECH_PRESETS[3].second,
+        stringResource(R.string.voice_preset_with_sender) to AudioConfig.SPEECH_PRESETS[4].second
     )
 
     CleanBottomSheet(onDismissRequest = onDismiss) {
@@ -995,6 +996,46 @@ private fun VoiceSettingsSheet(
                     checked = audioConfig.pauseOtherMedia,
                     onCheckedChange = { checked -> onUpdateAudio { it.copy(pauseOtherMedia = checked) } }
                 )
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                        Text(
+                            text = stringResource(R.string.voice_repeat_title),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = stringResource(R.string.voice_repeat_sub),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(
+                            1 to stringResource(R.string.voice_repeat_1x),
+                            2 to stringResource(R.string.voice_repeat_2x)
+                        ).forEach { (count, label) ->
+                            val selected = audioConfig.repeatCount == count
+                            Surface(
+                                onClick = { onUpdateAudio { it.copy(repeatCount = count) } },
+                                shape = RoundedCornerShape(10.dp),
+                                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
+                            ) {
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
     }

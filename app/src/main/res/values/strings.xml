@@ -208,8 +208,13 @@
     <string name="voice_preset_short">Short</string>
     <string name="voice_preset_friendly">Friendly</string>
     <string name="voice_preset_amount_only">Amount Only</string>
+    <string name="voice_preset_with_sender">With Sender</string>
     <string name="voice_template_label">Speech Template</string>
-    <string name="voice_template_hint">Use {merchant} and {amount}</string>
+    <string name="voice_template_hint">Use {merchant}, {amount}, and {sender}</string>
+    <string name="voice_repeat_title">Repeat Announcement</string>
+    <string name="voice_repeat_sub">Announce each incoming payment once or twice.</string>
+    <string name="voice_repeat_1x">1x</string>
+    <string name="voice_repeat_2x">2x</string>
     <string name="voice_pitch_label">Voice Pitch: %1$s</string>
     <string name="voice_auto_volume_title">Auto Boost Volume</string>
     <string name="voice_auto_volume_sub">Ensure media volume is at least %1$d%% when announcing.</string>

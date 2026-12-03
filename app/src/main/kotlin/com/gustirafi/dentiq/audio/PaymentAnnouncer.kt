@@ -122,7 +122,8 @@ class PaymentAnnouncer(
             template = template,
             merchantName = event.merchantName,
             amount = event.amount,
-            fallbackBody = event.rawText
+            fallbackBody = event.rawText,
+            senderName = event.senderName
         )
         queue.trySend(
             AnnouncementRequest(
@@ -145,7 +146,8 @@ class PaymentAnnouncer(
             template = template,
             merchantName = event.merchantName,
             amount = event.amount,
-            fallbackBody = event.rawText
+            fallbackBody = event.rawText,
+            senderName = event.senderName
         )
         val gen = previewGeneration.incrementAndGet()
         interruptActivePlayback()
@@ -174,7 +176,8 @@ class PaymentAnnouncer(
         val text = IndonesianNumberFormatter.buildAnnouncementText(
             template = config.speechTemplate,
             merchantName = merchantName,
-            amount = amount
+            amount = amount,
+            senderName = "Budi"
         )
         val gen = previewGeneration.incrementAndGet()
         interruptActivePlayback()
@@ -229,7 +232,8 @@ class PaymentAnnouncer(
         val text = IndonesianNumberFormatter.buildAnnouncementText(
             template = config.speechTemplate,
             merchantName = "GoPay",
-            amount = 25000L
+            amount = 25000L,
+            senderName = "Budi"
         )
         val gen = previewGeneration.incrementAndGet()
         interruptActivePlayback()
@@ -383,9 +387,14 @@ class PaymentAnnouncer(
                 playChimeSuspending(chime, customUri)
             }
             if (shouldSpeak && request.text.isNotBlank()) {
-                if (request.isPreview && request.previewGen != previewGeneration.get()) return
+                val repeats = if (request.voiceOnly) 1 else config.repeatCount.coerceIn(1, 2)
                 val voiceName = if (request.voiceOnly) request.overrideVoiceName else config.selectedVoiceName
-                speakSuspending(request.text, config, voiceName)
+                for (i in 0 until repeats) {
+                    if (request.isPreview && request.previewGen != previewGeneration.get()) return
+                    if (i > 0) delay(450L)
+                    if (request.isPreview && request.previewGen != previewGeneration.get()) return
+                    speakSuspending(request.text, config, voiceName)
+                }
             }
         } catch (t: Throwable) {
             Log.e(TAG, "Audio playback error", t)

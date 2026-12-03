@@ -178,4 +178,41 @@ class PaymentNotificationParserTest {
         assertTrue(amountOnlyMatch is ParseResult.Matched)
         assertEquals(18_000L, (amountOnlyMatch as ParseResult.Matched).event.amount)
     }
+
+    @Test
+    fun parsesShorthandAmountsAndExtractsSender() {
+        val parser = PaymentNotificationParser()
+
+        val rbResult = parser.parse(
+            packageName = "id.dana",
+            title = "DANA",
+            text = "Kamu menerima 50rb dari Budi Santoso via QRIS",
+            bigText = null,
+            subText = null,
+            isOngoing = false,
+            timestamp = 7_000_000L,
+            rules = rules,
+            filterConfig = FilterConfig()
+        )
+        assertTrue(rbResult is ParseResult.Matched)
+        rbResult as ParseResult.Matched
+        assertEquals(50_000L, rbResult.event.amount)
+        assertEquals("Budi Santoso", rbResult.event.senderName)
+
+        val jtResult = parser.parse(
+            packageName = "com.bca",
+            title = "BCA mobile",
+            text = "Dana masuk 1,2jt dari Andi Pratama berhasil",
+            bigText = null,
+            subText = null,
+            isOngoing = false,
+            timestamp = 7_010_000L,
+            rules = rules,
+            filterConfig = FilterConfig()
+        )
+        assertTrue(jtResult is ParseResult.Matched)
+        jtResult as ParseResult.Matched
+        assertEquals(1_200_000L, jtResult.event.amount)
+        assertEquals("Andi Pratama", jtResult.event.senderName)
+    }
 }

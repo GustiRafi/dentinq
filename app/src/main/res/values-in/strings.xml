@@ -208,8 +208,13 @@
     <string name="voice_preset_short">Singkat</string>
     <string name="voice_preset_friendly">Ramah</string>
     <string name="voice_preset_amount_only">Nominal Saja</string>
+    <string name="voice_preset_with_sender">Dengan Pengirim</string>
     <string name="voice_template_label">Template Kalimat</string>
-    <string name="voice_template_hint">Gunakan {merchant} dan {amount}</string>
+    <string name="voice_template_hint">Gunakan {merchant}, {amount}, dan {sender}</string>
+    <string name="voice_repeat_title">Ulangi Pengumuman</string>
+    <string name="voice_repeat_sub">Bacakan setiap pembayaran masuk 1 kali atau 2 kali.</string>
+    <string name="voice_repeat_1x">1x</string>
+    <string name="voice_repeat_2x">2x</string>
     <string name="voice_pitch_label">Nada Suara (Pitch): %1$s</string>
     <string name="voice_auto_volume_title">Naikkan Volume Otomatis</string>
     <string name="voice_auto_volume_sub">Pastikan volume media minimal %1$d%% saat berbunyi.</string>

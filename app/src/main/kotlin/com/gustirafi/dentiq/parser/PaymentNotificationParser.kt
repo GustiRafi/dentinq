@@ -149,6 +149,7 @@ class PaymentNotificationParser {
         val formattedAmount = amount?.let { formatRupiah(it) } ?: ""
         val displayTitle = title?.trim().orEmpty()
         val displayBody = (bigText?.trim()?.takeIf { it.isNotEmpty() } ?: text?.trim()).orEmpty()
+        val senderName = extractSender(combined)
 
         return ParseResult.Matched(
             event = PaymentEvent(
@@ -160,7 +161,8 @@ class PaymentNotificationParser {
                 rawTitle = displayTitle,
                 rawText = displayBody,
                 timestamp = timestamp,
-                sourceDeviceName = sourceDeviceName
+                sourceDeviceName = sourceDeviceName,
+                senderName = senderName
             ),
             rule = matchingRule
         )
@@ -176,13 +178,50 @@ class PaymentNotificationParser {
                 return parsed
             }
         }
-        return null
+        return extractShorthandAmount(text)
     }
 
     private fun normalizeForDedup(text: String): String =
         text.lowercase(Locale.ROOT).replace(Regex("""\s+"""), " ").trim()
 
     companion object {
+        private val SHORTHAND_AMOUNT_REGEX = Regex(
+            """(?i)(?:rp\.?\s*|idr\.?\s*)?([0-9]+(?:[.,][0-9]{1,2})?)\s*(rb|ribu|k|jt|juta)\b"""
+        )
+
+        private val SENDER_REGEX = Regex(
+            """(?i)\b(?:dari|from|oleh)\s+([A-Za-z][A-Za-z0-9 .'-]{1,40})"""
+        )
+
+        private val SENDER_STOP_REGEX = Regex(
+            """(?i)\s+(?:sebesar|senilai|via|melalui|ke|pada|berhasil|telah|rp\.?|idr|qris|dengan|untuk|di|sudah)\b.*$"""
+        )
+
+        fun extractShorthandAmount(text: String): Long? {
+            val match = SHORTHAND_AMOUNT_REGEX.find(text) ?: return null
+            val numStr = match.groupValues.getOrNull(1)?.replace(',', '.') ?: return null
+            val unit = match.groupValues.getOrNull(2)?.lowercase(Locale.ROOT) ?: return null
+            val base = numStr.toDoubleOrNull() ?: return null
+            val multiplier = when (unit) {
+                "rb", "ribu", "k" -> 1_000.0
+                "jt", "juta" -> 1_000_000.0
+                else -> return null
+            }
+            val result = (base * multiplier).toLong()
+            return result.takeIf { it > 0L }
+        }
+
+        fun extractSender(text: String): String {
+            val match = SENDER_REGEX.find(text) ?: return ""
+            val raw = match.groupValues.getOrNull(1)?.trim() ?: return ""
+            val cleaned = raw
+                .replace(SENDER_STOP_REGEX, "")
+                .trim(' ', '.', ',', '-', ':', ';', '!', '?')
+                .take(35)
+                .trim()
+            return if (cleaned.length >= 2) cleaned else ""
+        }
+
         fun parseIndonesianAmount(raw: String): Long? {
             var s = raw.trim().trimEnd('.', ',')
             if (s.isEmpty()) return null

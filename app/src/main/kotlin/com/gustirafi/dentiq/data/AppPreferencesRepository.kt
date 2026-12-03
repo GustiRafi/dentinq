@@ -163,6 +163,7 @@ class AppPreferencesRepository(context: Context) {
             .putBoolean(KEY_OVERRIDE_VOLUME, updated.overrideVolume)
             .putInt(KEY_TARGET_VOLUME, updated.targetVolumePercent)
             .putBoolean(KEY_PAUSE_OTHER_MEDIA, updated.pauseOtherMedia)
+            .putInt(KEY_REPEAT_COUNT, updated.repeatCount.coerceIn(1, 2))
             .apply()
         _audioConfig.value = updated
     }
@@ -267,7 +268,8 @@ class AppPreferencesRepository(context: Context) {
             pitch = prefs.getFloat(KEY_PITCH, 1.0f),
             overrideVolume = prefs.getBoolean(KEY_OVERRIDE_VOLUME, false),
             targetVolumePercent = prefs.getInt(KEY_TARGET_VOLUME, 85),
-            pauseOtherMedia = prefs.getBoolean(KEY_PAUSE_OTHER_MEDIA, true)
+            pauseOtherMedia = prefs.getBoolean(KEY_PAUSE_OTHER_MEDIA, true),
+            repeatCount = prefs.getInt(KEY_REPEAT_COUNT, 1).coerceIn(1, 2)
         )
     }
 
@@ -314,6 +316,7 @@ class AppPreferencesRepository(context: Context) {
         private const val KEY_OVERRIDE_VOLUME = "audio_override_volume"
         private const val KEY_TARGET_VOLUME = "audio_target_volume"
         private const val KEY_PAUSE_OTHER_MEDIA = "audio_pause_other_media"
+        private const val KEY_REPEAT_COUNT = "audio_repeat_count"
         private const val KEY_MIN_AMOUNT = "filter_min_amount"
         private const val KEY_DEDUP_SECONDS = "filter_dedup_seconds"
         private const val KEY_IGNORE_ONGOING = "filter_ignore_ongoing"
