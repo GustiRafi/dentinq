@@ -11,6 +11,8 @@
 -keep class com.gustirafi.dentiq.MainActivity { *; }
 -keep class com.gustirafi.dentiq.PaymentNotificationListener { *; }
 -keep class com.gustirafi.dentiq.service.SpeakerRelayService { *; }
+-keep class com.gustirafi.dentiq.service.ListenerGuardJob { *; }
+-keep class com.gustirafi.dentiq.service.ListenerBootReceiver { *; }
 
 # Keep enum values() / valueOf() used in serialization
 -keepclassmembers enum com.gustirafi.dentiq.data.** {

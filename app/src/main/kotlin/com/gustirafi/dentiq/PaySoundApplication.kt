@@ -7,6 +7,7 @@ import com.gustirafi.dentiq.data.AppPreferencesRepository
 import com.gustirafi.dentiq.data.TransactionHistoryStore
 import com.gustirafi.dentiq.parser.PaymentNotificationParser
 import com.gustirafi.dentiq.relay.MqttRelayManager
+import com.gustirafi.dentiq.service.ListenerGuard
 import com.gustirafi.dentiq.service.SpeakerRelayService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -45,6 +46,7 @@ class PaySoundApplication : Application() {
             combine(prefsRepo.appMode, prefsRepo.relayConfig) { mode, relay ->
                 mode to relay
             }.collect { (mode, relay) ->
+                ListenerGuard.syncForMode(this@PaySoundApplication, mode)
                 when (mode) {
                     AppMode.SINGLE_DEVICE -> {
                         if (SpeakerRelayService.isRunning.value) {
