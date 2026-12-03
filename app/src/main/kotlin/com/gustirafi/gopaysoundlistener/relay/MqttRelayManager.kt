@@ -130,10 +130,10 @@ class MqttRelayManager(
             if (!forceReconnect && currentClient != null && currentClient.isConnected && activeConfig == config) {
                 _connectionState.value = RelayConnectionState.Connected
                 if (subscribeToPayments) {
-                    subscribeTopic(currentClient, paymentTopic(config.roomId))
+                    subscribeTopic(currentClient, paymentTopic(config))
                     publishSpeakerPresence(currentClient, config, activeClientId, online = true)
                 } else {
-                    subscribeTopic(currentClient, presenceWildcardTopic(config.roomId))
+                    subscribeTopic(currentClient, presenceWildcardTopic(config))
                 }
                 flushPendingOutbound(config)
                 return@withLock
@@ -155,11 +155,11 @@ class MqttRelayManager(
                         Log.d(TAG, "MQTT connected (reconnect=$reconnect) to $serverURI")
                         _connectionState.value = RelayConnectionState.Connected
                         if (shouldSubscribe) {
-                            subscribeTopic(newClient, paymentTopic(config.roomId))
+                            subscribeTopic(newClient, paymentTopic(config))
                             publishSpeakerPresence(newClient, config, clientId, online = true)
                         } else {
                             _connectedSpeakers.value = emptyMap()
-                            subscribeTopic(newClient, presenceWildcardTopic(config.roomId))
+                            subscribeTopic(newClient, presenceWildcardTopic(config))
                         }
                         scope.launch { flushPendingOutbound(config) }
                     }
@@ -177,11 +177,11 @@ class MqttRelayManager(
 
                     override fun messageArrived(topic: String?, message: MqttMessage?) {
                         if (client !== newClient || topic == null || message == null) return
-                        val presencePrefix = presencePrefix(config.roomId)
-                        if (topic.startsWith(presencePrefix)) {
-                            val speakerId = topic.removePrefix(presencePrefix)
-                            handlePresenceMessage(speakerId, message.payload)
-                        } else if (shouldSubscribe && topic == paymentTopic(config.roomId)) {
+                        val prefix = presencePrefix(config)
+                        if (topic.startsWith(prefix)) {
+                            val speakerId = topic.removePrefix(prefix)
+                            handlePresenceMessage(speakerId, message.payload, config)
+                        } else if (shouldSubscribe && topic == paymentTopic(config)) {
                             handleIncomingMessage(message.payload, config)
                         }
                     }
@@ -196,7 +196,7 @@ class MqttRelayManager(
                     keepAliveInterval = 30
                     if (subscribeToPayments) {
                         // LWT clears speaker's retained presence if speaker drops offline unexpectedly
-                        setWill(presenceTopic(config.roomId, clientId), ByteArray(0), 1, true)
+                        setWill(presenceTopic(config, clientId), ByteArray(0), 1, true)
                     }
                     if (config.useCustomBroker && config.username.isNotBlank()) {
                         userName = config.username
@@ -274,10 +274,16 @@ class MqttRelayManager(
         if (speakerClientId.isNullOrBlank()) return
         runCatching {
             val payload = if (online) {
-                JSONObject().apply {
+                val plain = JSONObject().apply {
                     put("deviceName", config.deviceName)
                     put("ts", System.currentTimeMillis())
-                }.toString().toByteArray(StandardCharsets.UTF_8)
+                }.toString()
+                PayloadCrypto.encrypt(
+                    plainJson = plain,
+                    roomId = config.roomId,
+                    pin = config.pin,
+                    purpose = PayloadCrypto.PURPOSE_PRESENCE
+                ).toByteArray(StandardCharsets.UTF_8)
             } else {
                 ByteArray(0)
             }
@@ -285,23 +291,30 @@ class MqttRelayManager(
                 qos = 1
                 isRetained = true
             }
-            mqttClient.publish(presenceTopic(config.roomId, speakerClientId), msg)
+            mqttClient.publish(presenceTopic(config, speakerClientId), msg)
         }
     }
 
-    private fun handlePresenceMessage(speakerId: String, payloadBytes: ByteArray) {
+    private fun handlePresenceMessage(speakerId: String, payloadBytes: ByteArray, config: RelayConfig) {
         if (speakerId.isBlank()) return
         val updated = _connectedSpeakers.value.toMutableMap()
         if (payloadBytes.isEmpty()) {
             updated.remove(speakerId)
-        } else {
-            val name = runCatching {
-                JSONObject(String(payloadBytes, StandardCharsets.UTF_8))
-                    .optString("deviceName", "Speaker")
-                    .ifBlank { "Speaker" }
-            }.getOrDefault("Speaker")
-            updated[speakerId] = name
+            _connectedSpeakers.value = updated
+            return
         }
+        val name = runCatching {
+            val decrypted = PayloadCrypto.decrypt(
+                envelopeJson = String(payloadBytes, StandardCharsets.UTF_8),
+                roomId = config.roomId,
+                pin = config.pin,
+                purpose = PayloadCrypto.PURPOSE_PRESENCE
+            )
+            JSONObject(decrypted)
+                .optString("deviceName", "Speaker")
+                .ifBlank { "Speaker" }
+        }.getOrNull() ?: return // Reject unauthenticated or forged presence payloads
+        updated[speakerId] = name
         _connectedSpeakers.value = updated
     }
 
@@ -352,7 +365,7 @@ class MqttRelayManager(
                 qos = 1
                 isRetained = false
             }
-            mqttClient.publish(paymentTopic(config.roomId), message, null, object : IMqttActionListener {
+            mqttClient.publish(paymentTopic(config), message, null, object : IMqttActionListener {
                 override fun onSuccess(asyncActionToken: IMqttToken?) {
                     historyStore.updateDeliveryStatus(event.eventId, DeliveryStatus.SENT)
                 }
@@ -431,9 +444,17 @@ class MqttRelayManager(
         private const val MAX_MESSAGE_AGE_MS = 10 * 60 * 1000L
         private const val MAX_PENDING_OUTBOUND = 20
 
-        fun paymentTopic(roomId: String): String = "paysound/v1/${roomId.trim().uppercase()}/payments"
-        fun presencePrefix(roomId: String): String = "paysound/v1/${roomId.trim().uppercase()}/presence/"
-        fun presenceWildcardTopic(roomId: String): String = "${presencePrefix(roomId)}+"
-        fun presenceTopic(roomId: String, clientId: String): String = "${presencePrefix(roomId)}$clientId"
+        fun paymentTopic(config: RelayConfig): String {
+            val token = PayloadCrypto.deriveTopicToken(config.roomId, config.pin)
+            return "paysound/v2/$token/payments"
+        }
+
+        fun presencePrefix(config: RelayConfig): String {
+            val token = PayloadCrypto.deriveTopicToken(config.roomId, config.pin)
+            return "paysound/v2/$token/presence/"
+        }
+
+        fun presenceWildcardTopic(config: RelayConfig): String = "${presencePrefix(config)}+"
+        fun presenceTopic(config: RelayConfig, clientId: String): String = "${presencePrefix(config)}$clientId"
     }
 }
