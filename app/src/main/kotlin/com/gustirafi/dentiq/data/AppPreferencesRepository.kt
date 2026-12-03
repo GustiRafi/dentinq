@@ -121,6 +121,11 @@ class AppPreferencesRepository(context: Context) {
         return updated
     }
 
+    fun clearPairing() {
+        if (!_relayConfig.value.isPaired) return
+        saveRelayConfig(_relayConfig.value.copy(roomId = "", pin = ""))
+    }
+
     private fun createRandomPairing(): Pair<String, String> {
         val chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
         val roomSuffix = buildString(6) {

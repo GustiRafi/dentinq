@@ -116,4 +116,5 @@ object PayloadCrypto {
 
     const val PURPOSE_PAYMENTS = "payments"
     const val PURPOSE_PRESENCE = "presence"
+    const val PURPOSE_CONTROL = "control"
 }

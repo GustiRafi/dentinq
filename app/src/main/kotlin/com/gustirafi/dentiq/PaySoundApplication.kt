@@ -41,6 +41,14 @@ class PaySoundApplication : Application() {
         observeModeChanges()
     }
 
+    fun rotateListenerPairing() {
+        val oldConfig = prefsRepo.relayConfig.value
+        appScope.launch {
+            relayManager.revokePairing(oldConfig)
+            prefsRepo.generateNewPairing()
+        }
+    }
+
     private fun observeModeChanges() {
         appScope.launch {
             combine(prefsRepo.appMode, prefsRepo.relayConfig) { mode, relay ->

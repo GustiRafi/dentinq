@@ -271,6 +271,7 @@
     <string name="pairing_qr_title">QR Pairing (%1$s)</string>
     <string name="pairing_code_copied_short">Code copied</string>
     <string name="pairing_new_generated">New pairing code generated</string>
+    <string name="pairing_revoked_toast">Pairing code was reset by Listener. Please enter the new code.</string>
     <string name="simulate_dialog_title">Simulate Payment</string>
     <string name="simulate_dialog_desc">Test chime &amp; TTS voice or sending to Speaker phone (simulated amount is not saved).</string>
     <string name="simulate_merchant_label">Merchant</string>

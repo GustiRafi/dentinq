@@ -17,12 +17,19 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.coroutines.resume
 import org.eclipse.paho.client.mqttv3.IMqttActionListener
 import org.eclipse.paho.client.mqttv3.IMqttDeliveryToken
 import org.eclipse.paho.client.mqttv3.IMqttToken
@@ -52,6 +59,9 @@ class MqttRelayManager(
 
     private val _connectedSpeakers = MutableStateFlow<Map<String, String>>(emptyMap())
     val connectedSpeakers: StateFlow<Map<String, String>> = _connectedSpeakers.asStateFlow()
+
+    private val _pairingRevokedEvents = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val pairingRevokedEvents: SharedFlow<Unit> = _pairingRevokedEvents.asSharedFlow()
 
     private var client: MqttAsyncClient? = null
     private var activeConfig: RelayConfig? = null
@@ -100,6 +110,53 @@ class MqttRelayManager(
         }
     }
 
+    suspend fun revokePairing(oldConfig: RelayConfig) = withContext(Dispatchers.IO) {
+        if (!oldConfig.isPaired) return@withContext
+        connectMutex.withLock {
+            val currentClient = client
+            if (currentClient != null && currentClient.isConnected) {
+                val envelope = runCatching {
+                    val plain = JSONObject().apply {
+                        put("action", ACTION_REVOKE)
+                        put("ts", System.currentTimeMillis())
+                    }.toString()
+                    PayloadCrypto.encrypt(
+                        plainJson = plain,
+                        roomId = oldConfig.roomId,
+                        pin = oldConfig.pin,
+                        purpose = PayloadCrypto.PURPOSE_CONTROL
+                    )
+                }.getOrNull() ?: return@withLock
+
+                withTimeoutOrNull(1500L) {
+                    suspendCancellableCoroutine<Unit> { cont ->
+                        val msg = MqttMessage(envelope.toByteArray(StandardCharsets.UTF_8)).apply {
+                            qos = 1
+                            isRetained = true
+                        }
+                        runCatching {
+                            currentClient.publish(controlTopic(oldConfig), msg, null, object : IMqttActionListener {
+                                override fun onSuccess(asyncActionToken: IMqttToken?) {
+                                    Log.d(TAG, "Published REVOKE to ${controlTopic(oldConfig)}")
+                                    if (cont.isActive) cont.resume(Unit)
+                                }
+
+                                override fun onFailure(asyncActionToken: IMqttToken?, exception: Throwable?) {
+                                    Log.w(TAG, "Failed to publish REVOKE", exception)
+                                    if (cont.isActive) cont.resume(Unit)
+                                }
+                            })
+                        }.onFailure {
+                            if (cont.isActive) cont.resume(Unit)
+                        }
+                    }
+                }
+            } else {
+                Log.w(TAG, "Skipped REVOKE publish: MQTT client not connected")
+            }
+        }
+    }
+
     fun publishPayment(event: PaymentEvent) {
         scope.launch {
             val config = prefsRepo.relayConfig.value
@@ -131,6 +188,7 @@ class MqttRelayManager(
                 _connectionState.value = RelayConnectionState.Connected
                 if (subscribeToPayments) {
                     subscribeTopic(currentClient, paymentTopic(config))
+                    subscribeTopic(currentClient, controlTopic(config))
                     publishSpeakerPresence(currentClient, config, activeClientId, online = true)
                 } else {
                     subscribeTopic(currentClient, presenceWildcardTopic(config))
@@ -156,6 +214,7 @@ class MqttRelayManager(
                         _connectionState.value = RelayConnectionState.Connected
                         if (shouldSubscribe) {
                             subscribeTopic(newClient, paymentTopic(config))
+                            subscribeTopic(newClient, controlTopic(config))
                             publishSpeakerPresence(newClient, config, clientId, online = true)
                         } else {
                             _connectedSpeakers.value = emptyMap()
@@ -178,11 +237,17 @@ class MqttRelayManager(
                     override fun messageArrived(topic: String?, message: MqttMessage?) {
                         if (client !== newClient || topic == null || message == null) return
                         val prefix = presencePrefix(config)
-                        if (topic.startsWith(prefix)) {
-                            val speakerId = topic.removePrefix(prefix)
-                            handlePresenceMessage(speakerId, message.payload, config)
-                        } else if (shouldSubscribe && topic == paymentTopic(config)) {
-                            handleIncomingMessage(message.payload, config)
+                        when {
+                            shouldSubscribe && topic == controlTopic(config) -> {
+                                handleControlMessage(message.payload, config)
+                            }
+                            topic.startsWith(prefix) -> {
+                                val speakerId = topic.removePrefix(prefix)
+                                handlePresenceMessage(speakerId, message.payload, config)
+                            }
+                            shouldSubscribe && topic == paymentTopic(config) -> {
+                                handleIncomingMessage(message.payload, config)
+                            }
                         }
                     }
 
@@ -318,6 +383,27 @@ class MqttRelayManager(
         _connectedSpeakers.value = updated
     }
 
+    private fun handleControlMessage(payloadBytes: ByteArray, config: RelayConfig) {
+        if (payloadBytes.isEmpty()) return
+        runCatching {
+            val envelope = String(payloadBytes, StandardCharsets.UTF_8)
+            val decrypted = PayloadCrypto.decrypt(
+                envelopeJson = envelope,
+                roomId = config.roomId,
+                pin = config.pin,
+                purpose = PayloadCrypto.PURPOSE_CONTROL
+            )
+            val action = JSONObject(decrypted).optString("action", "")
+            if (action == ACTION_REVOKE) {
+                Log.i(TAG, "Pairing revoked by listener for room ${config.roomId}")
+                prefsRepo.clearPairing()
+                _pairingRevokedEvents.tryEmit(Unit)
+            }
+        }.onFailure { err ->
+            Log.w(TAG, "Failed to process control payload: ${err.message}")
+        }
+    }
+
     private fun handleIncomingMessage(payloadBytes: ByteArray, config: RelayConfig) {
         runCatching {
             val envelope = String(payloadBytes, StandardCharsets.UTF_8)
@@ -441,12 +527,18 @@ class MqttRelayManager(
 
     companion object {
         private const val TAG = "MqttRelayManager"
+        private const val ACTION_REVOKE = "REVOKE"
         private const val MAX_MESSAGE_AGE_MS = 10 * 60 * 1000L
         private const val MAX_PENDING_OUTBOUND = 20
 
         fun paymentTopic(config: RelayConfig): String {
             val token = PayloadCrypto.deriveTopicToken(config.roomId, config.pin)
             return "paysound/v2/$token/payments"
+        }
+
+        fun controlTopic(config: RelayConfig): String {
+            val token = PayloadCrypto.deriveTopicToken(config.roomId, config.pin)
+            return "paysound/v2/$token/control"
         }
 
         fun presencePrefix(config: RelayConfig): String {

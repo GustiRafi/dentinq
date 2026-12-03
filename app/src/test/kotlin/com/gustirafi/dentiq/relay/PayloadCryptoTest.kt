@@ -40,6 +40,9 @@ class PayloadCryptoTest {
         assertThrows(Exception::class.java) {
             PayloadCrypto.decrypt(encryptedPresence, "PS-8F3K9A", "48291045", PayloadCrypto.PURPOSE_PAYMENTS)
         }
+        assertThrows(Exception::class.java) {
+            PayloadCrypto.decrypt(encryptedPresence, "PS-8F3K9A", "48291045", PayloadCrypto.PURPOSE_CONTROL)
+        }
     }
 
     @Test

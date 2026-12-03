@@ -308,6 +308,16 @@ private fun PaySoundRootScreen(
         postNotifGranted = granted
     }
 
+    LaunchedEffect(app) {
+        app.relayManager.pairingRevokedEvents.collect {
+            Toast.makeText(
+                context,
+                context.getString(R.string.pairing_revoked_toast),
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
@@ -415,7 +425,7 @@ private fun PaySoundRootScreen(
                     onOpenBatterySettings = openBatterySettings,
                     onOpenTtsSettings = openTtsSettings,
                     onGeneratePairing = {
-                        app.prefsRepo.generateNewPairing()
+                        app.rotateListenerPairing()
                         Toast.makeText(
                             context,
                             context.getString(R.string.pairing_new_generated),

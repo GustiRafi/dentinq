@@ -271,6 +271,7 @@
     <string name="pairing_qr_title">QR Pairing (%1$s)</string>
     <string name="pairing_code_copied_short">Kode disalin</string>
     <string name="pairing_new_generated">Kode pairing baru dibuat</string>
+    <string name="pairing_revoked_toast">Kode pairing diganti oleh Listener. Silakan masukkan kode baru.</string>
     <string name="simulate_dialog_title">Simulasi Pembayaran</string>
     <string name="simulate_dialog_desc">Uji suara bel &amp; TTS atau pengiriman ke HP Speaker (nominal simulasi tidak disimpan).</string>
     <string name="simulate_merchant_label">Merchant</string>
