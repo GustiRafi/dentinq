@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">PaySound Listener</string>
+    <string name="app_name">dentinq</string>
 
     <!-- Navigation -->
     <string name="nav_home">Home</string>
@@ -273,7 +273,7 @@
     <!-- Speaker Foreground Service -->
     <string name="service_channel_name">Active Speaker Mode</string>
     <string name="service_channel_desc">Keeps internet connection active so payment audio can be received when the screen is off</string>
-    <string name="service_notif_title">PaySound Speaker Active</string>
+    <string name="service_notif_title">dentinq Speaker Active</string>
     <string name="service_notif_connected">Connected • Room %1$s ready to receive audio</string>
     <string name="service_notif_connecting">Connecting to relay (%1$s)...</string>
     <string name="service_notif_disconnected">Disconnected • Waiting for network</string>

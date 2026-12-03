@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">PaySound Listener</string>
+    <string name="app_name">dentinq</string>
 
     <!-- Navigation -->
     <string name="nav_home">Beranda</string>
@@ -273,7 +273,7 @@
     <!-- Speaker Foreground Service -->
     <string name="service_channel_name">Mode Speaker Aktif</string>
     <string name="service_channel_desc">Menjaga koneksi internet agar suara pembayaran dapat diterima saat layar mati</string>
-    <string name="service_notif_title">PaySound Speaker Aktif</string>
+    <string name="service_notif_title">dentinq Speaker Aktif</string>
     <string name="service_notif_connected">Terhubung • Room %1$s siap menerima suara</string>
     <string name="service_notif_connecting">Menghubungkan ke relay (%1$s)...</string>
     <string name="service_notif_disconnected">Terputus • Menunggu jaringan</string>
