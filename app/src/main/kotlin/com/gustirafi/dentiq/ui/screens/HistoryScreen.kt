@@ -20,11 +20,14 @@ import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.outlined.SearchOff
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,6 +48,7 @@ import com.gustirafi.dentiq.data.DeliveryStatus
 import com.gustirafi.dentiq.data.PaymentEvent
 import com.gustirafi.dentiq.parser.PaymentNotificationParser
 import com.gustirafi.dentiq.ui.components.MerchantLogo
+import com.gustirafi.dentiq.ui.theme.CleanDialog
 import com.gustirafi.dentiq.ui.theme.EmptyStateView
 import com.gustirafi.dentiq.ui.theme.LocalPaySoundExtraColors
 import java.text.SimpleDateFormat
@@ -62,6 +66,7 @@ fun HistoryScreen(
 ) {
     val extraColors = LocalPaySoundExtraColors.current
     var txQuery by remember { mutableStateOf("") }
+    var showClearConfirm by remember { mutableStateOf(false) }
     val timeFmt = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
 
     val filteredEvents = remember(events, txQuery) {
@@ -93,9 +98,9 @@ fun HistoryScreen(
             )
             if (events.isNotEmpty()) {
                 Surface(
-                    onClick = onClearHistory,
+                    onClick = { showClearConfirm = true },
                     shape = RoundedCornerShape(999.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant
+                    color = extraColors.errorColor.copy(alpha = 0.14f)
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
@@ -105,12 +110,14 @@ fun HistoryScreen(
                         Icon(
                             imageVector = Icons.Default.DeleteSweep,
                             contentDescription = null,
+                            tint = extraColors.errorColor,
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
                             text = stringResource(R.string.action_delete),
                             style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.SemiBold,
+                            color = extraColors.errorColor
                         )
                     }
                 }
@@ -210,6 +217,40 @@ fun HistoryScreen(
                     )
                 }
             }
+        }
+    }
+
+    if (showClearConfirm) {
+        CleanDialog(
+            onDismissRequest = { showClearConfirm = false },
+            title = stringResource(R.string.history_clear_confirm_title),
+            icon = Icons.Default.DeleteSweep,
+            confirmButton = {
+                Button(
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = extraColors.errorColor,
+                        contentColor = Color.White
+                    ),
+                    onClick = {
+                        showClearConfirm = false
+                        onClearHistory()
+                    }
+                ) {
+                    Text(stringResource(R.string.action_delete), fontWeight = FontWeight.SemiBold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showClearConfirm = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        ) {
+            Text(
+                text = stringResource(R.string.history_clear_confirm_desc, events.size),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

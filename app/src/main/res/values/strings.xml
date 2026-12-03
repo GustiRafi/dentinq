@@ -152,6 +152,8 @@
     <string name="history_empty_title">No Payments Yet</string>
     <string name="history_empty_subtitle">Payments detected or received from the Listener phone will appear here.</string>
     <string name="history_section_today">Today</string>
+    <string name="history_clear_confirm_title">Clear Transaction History?</string>
+    <string name="history_clear_confirm_desc">All %1$d saved payment records will be permanently deleted.</string>
     <string name="history_status_failed">Send Failed</string>
     <string name="history_status_sending">Sending...</string>
     <string name="history_status_from_listener">From Listener</string>

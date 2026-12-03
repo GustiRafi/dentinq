@@ -152,6 +152,8 @@
     <string name="history_empty_title">Belum Ada Pembayaran</string>
     <string name="history_empty_subtitle">Transaksi yang terdeteksi atau diterima dari HP Listener akan tampil di sini.</string>
     <string name="history_section_today">Hari Ini</string>
+    <string name="history_clear_confirm_title">Hapus Semua Riwayat?</string>
+    <string name="history_clear_confirm_desc">Semua %1$d riwayat transaksi yang tersimpan akan dihapus permanen.</string>
     <string name="history_status_failed">Gagal Kirim</string>
     <string name="history_status_sending">Mengirim...</string>
     <string name="history_status_from_listener">Dari Listener</string>
