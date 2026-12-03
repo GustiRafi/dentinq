@@ -356,7 +356,7 @@ fun SimulatePaymentDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    text = "Uji riwayat, suara bel & TTS, atau pengiriman ke HP Speaker.",
+                    text = "Uji suara bel & TTS atau pengiriman ke HP Speaker (nominal simulasi tidak disimpan).",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

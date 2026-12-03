@@ -237,7 +237,9 @@ class MqttRelayManager(
             }
 
             val remoteEvent = event.copy(deliveryStatus = DeliveryStatus.RECEIVED_REMOTE)
-            historyStore.add(remoteEvent)
+            if (!remoteEvent.isSimulation) {
+                historyStore.add(remoteEvent)
+            }
             announcer.enqueuePayment(remoteEvent)
         }.onFailure { err ->
             Log.w(TAG, "Failed to process incoming relay payload: ${err.message}")

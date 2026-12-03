@@ -120,7 +120,8 @@ data class PaymentEvent(
     val rawText: String,
     val timestamp: Long,
     val sourceDeviceName: String = "",
-    val deliveryStatus: DeliveryStatus = DeliveryStatus.LOCAL_ONLY
+    val deliveryStatus: DeliveryStatus = DeliveryStatus.LOCAL_ONLY,
+    val isSimulation: Boolean = false
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("eventId", eventId)
@@ -134,6 +135,7 @@ data class PaymentEvent(
         put("timestamp", timestamp)
         put("sourceDeviceName", sourceDeviceName)
         put("deliveryStatus", deliveryStatus.name)
+        put("isSimulation", isSimulation)
     }
 
     companion object {
@@ -149,7 +151,8 @@ data class PaymentEvent(
             timestamp = obj.optLong("timestamp", System.currentTimeMillis()),
             sourceDeviceName = obj.optString("sourceDeviceName", ""),
             deliveryStatus = DeliveryStatus.entries.find { it.name == obj.optString("deliveryStatus") }
-                ?: DeliveryStatus.LOCAL_ONLY
+                ?: DeliveryStatus.LOCAL_ONLY,
+            isSimulation = obj.optBoolean("isSimulation", false)
         )
     }
 }

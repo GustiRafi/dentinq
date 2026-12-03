@@ -51,7 +51,7 @@ class TransactionHistoryStore(context: Context) {
             set(Calendar.MILLISECOND, 0)
         }
         val startOfDay = cal.timeInMillis
-        val today = events.filter { it.timestamp >= startOfDay }
+        val today = events.filter { it.timestamp >= startOfDay && !it.isSimulation }
         val totalAmount = today.sumOf { it.amount ?: 0L }
         return today.size to totalAmount
     }
