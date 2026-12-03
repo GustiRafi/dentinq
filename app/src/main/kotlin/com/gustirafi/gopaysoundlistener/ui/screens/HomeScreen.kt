@@ -104,6 +104,7 @@ fun HomeScreen(
     audioConfig: AudioConfig,
     relayConfig: RelayConfig,
     connectionState: RelayConnectionState,
+    connectedSpeakers: Map<String, String>,
     playbackState: PlaybackState,
     health: SystemHealthState,
     onSelectMode: (AppMode) -> Unit,
@@ -279,6 +280,7 @@ fun HomeScreen(
                     mode = mode,
                     relayConfig = relayConfig,
                     connectionState = connectionState,
+                    connectedSpeakers = connectedSpeakers,
                     onGenerateNew = onGeneratePairing,
                     onApplyPairingCode = onApplyPairingCode,
                     onReconnect = onReconnectRelay

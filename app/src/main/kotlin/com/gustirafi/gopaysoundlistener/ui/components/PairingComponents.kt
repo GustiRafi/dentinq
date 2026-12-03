@@ -21,10 +21,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Speaker
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -39,6 +41,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -129,6 +132,7 @@ fun PairingSectionCard(
     mode: AppMode,
     relayConfig: RelayConfig,
     connectionState: RelayConnectionState,
+    connectedSpeakers: Map<String, String>,
     onGenerateNew: () -> Unit,
     onApplyPairingCode: (String) -> Result<RelayConfig>,
     onReconnect: () -> Unit
@@ -136,8 +140,12 @@ fun PairingSectionCard(
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
     val extraColors = LocalPaySoundExtraColors.current
-    var showJoinDialog by remember { mutableStateOf(false) }
     var showQrDialog by remember { mutableStateOf(false) }
+
+    val isConnected = connectionState is RelayConnectionState.Connected
+    var isEditingSpeakerCode by remember { mutableStateOf(false) }
+    var speakerCodeInput by remember { mutableStateOf("") }
+    var speakerCodeError by remember { mutableStateOf<String?>(null) }
 
     CleanCard(modifier = Modifier.fillMaxWidth()) {
         Column(
@@ -156,10 +164,13 @@ fun PairingSectionCard(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = if (mode == AppMode.SPEAKER_ONLY) {
-                            stringResource(R.string.pairing_sub_speaker)
-                        } else {
-                            stringResource(R.string.pairing_sub_listener)
+                        text = when {
+                            mode == AppMode.SPEAKER_ONLY && isConnected ->
+                                stringResource(R.string.pairing_sub_speaker_connected)
+                            mode == AppMode.SPEAKER_ONLY ->
+                                stringResource(R.string.pairing_sub_speaker)
+                            else ->
+                                stringResource(R.string.pairing_sub_listener)
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -168,149 +179,274 @@ fun PairingSectionCard(
                 RelayStatusPill(connectionState)
             }
 
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surface,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+            if (mode == AppMode.LISTENER_ONLY) {
+                // LISTENER MODE: Show Room:PIN + Copy + QR + Connected Speakers count + New Code only
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Column {
-                        Text(
-                            text = stringResource(R.string.pairing_room_pin_label),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = relayConfig.pairingCode,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                    Row {
-                        IconButton(onClick = {
-                            clipboard.setText(AnnotatedString(relayConfig.pairingCode))
-                            Toast.makeText(
-                                context,
-                                context.getString(R.string.pairing_code_copied),
-                                Toast.LENGTH_SHORT
-                            ).show()
-                        }) {
-                            Icon(
-                                Icons.Default.ContentCopy,
-                                contentDescription = stringResource(R.string.pairing_copy_cd)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column {
+                            Text(
+                                text = stringResource(R.string.pairing_room_pin_label),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = relayConfig.pairingCode,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontFamily = FontFamily.Monospace,
+                                fontWeight = FontWeight.Bold
                             )
                         }
-                        IconButton(onClick = { showQrDialog = true }) {
-                            Icon(
-                                Icons.Default.QrCode2,
-                                contentDescription = stringResource(R.string.pairing_qr_cd)
-                            )
-                        }
-                    }
-                }
-            }
-
-            if (connectionState is RelayConnectionState.Error) {
-                Text(
-                    text = connectionState.message,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = extraColors.errorColor
-                )
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                OutlinedButton(
-                    onClick = { showJoinDialog = true },
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Icon(Icons.Default.Link, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.pairing_input_code))
-                }
-                OutlinedButton(
-                    onClick = onGenerateNew,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.pairing_new_code))
-                }
-            }
-
-            if (connectionState !is RelayConnectionState.Connected) {
-                TextButton(
-                    onClick = onReconnect,
-                    modifier = Modifier.align(Alignment.End)
-                ) {
-                    Text(stringResource(R.string.pairing_reconnect))
-                }
-            }
-        }
-    }
-
-    if (showJoinDialog) {
-        var input by remember { mutableStateOf(relayConfig.pairingCode) }
-        var error by remember { mutableStateOf<String?>(null) }
-
-        CleanDialog(
-            onDismissRequest = { showJoinDialog = false },
-            title = stringResource(R.string.pairing_dialog_title),
-            icon = Icons.Default.Link,
-            confirmButton = {
-                Button(
-                    shape = RoundedCornerShape(12.dp),
-                    onClick = {
-                        onApplyPairingCode(input)
-                            .onSuccess {
-                                showJoinDialog = false
+                        Row {
+                            IconButton(onClick = {
+                                clipboard.setText(AnnotatedString(relayConfig.pairingCode))
                                 Toast.makeText(
                                     context,
-                                    context.getString(R.string.pairing_updated),
+                                    context.getString(R.string.pairing_code_copied),
                                     Toast.LENGTH_SHORT
                                 ).show()
+                            }) {
+                                Icon(
+                                    Icons.Default.ContentCopy,
+                                    contentDescription = stringResource(R.string.pairing_copy_cd)
+                                )
                             }
-                            .onFailure { error = it.message }
+                            IconButton(onClick = { showQrDialog = true }) {
+                                Icon(
+                                    Icons.Default.QrCode2,
+                                    contentDescription = stringResource(R.string.pairing_qr_cd)
+                                )
+                            }
+                        }
                     }
+                }
+
+                // Connected Speaker Devices Counter
+                val speakerCount = connectedSpeakers.size
+                val speakerNames = connectedSpeakers.values.distinct()
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = if (speakerCount > 0) {
+                        MaterialTheme.colorScheme.primaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.surface
+                    },
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(stringResource(R.string.action_save), fontWeight = FontWeight.SemiBold)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Speaker,
+                            contentDescription = null,
+                            tint = if (speakerCount > 0) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = when (speakerCount) {
+                                    0 -> stringResource(R.string.pairing_no_speakers)
+                                    1 -> stringResource(R.string.pairing_speakers_connected, 1)
+                                    else -> stringResource(R.string.pairing_speakers_connected_plural, speakerCount)
+                                },
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (speakerCount > 0) {
+                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                }
+                            )
+                            if (speakerNames.isNotEmpty()) {
+                                Text(
+                                    text = speakerNames.joinToString(" • "),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f)
+                                )
+                            }
+                        }
+                    }
                 }
-            },
-            dismissButton = {
-                TextButton(onClick = { showJoinDialog = false }) {
-                    Text(stringResource(R.string.action_cancel))
+
+                if (connectionState is RelayConnectionState.Error) {
+                    Text(
+                        text = connectionState.message,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = extraColors.errorColor
+                    )
                 }
-            }
-        ) {
-            Text(
-                text = stringResource(R.string.pairing_dialog_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            CleanTextField(
-                value = input,
-                onValueChange = {
-                    input = it
-                    error = null
-                },
-                label = stringResource(R.string.pairing_code_label),
-                placeholder = "PS-8F3K9A:482910",
-                isError = error != null,
-                modifier = Modifier.fillMaxWidth()
-            )
-            if (error != null) {
-                Text(error!!, color = extraColors.errorColor, style = MaterialTheme.typography.bodySmall)
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = onGenerateNew,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.pairing_new_code))
+                    }
+                    if (!isConnected) {
+                        Button(
+                            onClick = onReconnect,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(stringResource(R.string.pairing_reconnect))
+                        }
+                    }
+                }
+            } else {
+                // SPEAKER MODE: Direct inline input when not connected (or editing); hide input when connected!
+                if (isConnected && !isEditingSpeakerCode) {
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.pairing_connected_room, relayConfig.roomId),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontFamily = FontFamily.Monospace,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = relayConfig.deviceName,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    speakerCodeInput = ""
+                                    speakerCodeError = null
+                                    isEditingSpeakerCode = true
+                                },
+                                shape = RoundedCornerShape(10.dp)
+                            ) {
+                                Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(15.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(stringResource(R.string.pairing_change_code))
+                            }
+                        }
+                    }
+                } else {
+                    TextField(
+                        value = speakerCodeInput,
+                        onValueChange = {
+                            speakerCodeInput = it
+                            speakerCodeError = null
+                        },
+                        label = { Text(stringResource(R.string.pairing_code_label)) },
+                        placeholder = { Text("PS-8F3K9A:482910") },
+                        singleLine = true,
+                        isError = speakerCodeError != null,
+                        shape = RoundedCornerShape(14.dp),
+                        colors = TextFieldDefaults.colors(
+                            focusedContainerColor = MaterialTheme.colorScheme.surface,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                            errorContainerColor = MaterialTheme.colorScheme.surface,
+                            focusedIndicatorColor = Color.Transparent,
+                            unfocusedIndicatorColor = Color.Transparent,
+                            errorIndicatorColor = Color.Transparent,
+                            focusedLabelColor = MaterialTheme.colorScheme.primary,
+                            unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            cursorColor = MaterialTheme.colorScheme.primary
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    if (speakerCodeError != null) {
+                        Text(
+                            text = speakerCodeError!!,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = extraColors.errorColor
+                        )
+                    } else if (connectionState is RelayConnectionState.Error) {
+                        Text(
+                            text = connectionState.message,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = extraColors.errorColor
+                        )
+                    }
+
+                    val isConnecting = connectionState is RelayConnectionState.Connecting
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        if (isConnected && isEditingSpeakerCode) {
+                            OutlinedButton(
+                                onClick = {
+                                    isEditingSpeakerCode = false
+                                    speakerCodeError = null
+                                },
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(stringResource(R.string.action_cancel))
+                            }
+                        }
+                        Button(
+                            enabled = !isConnecting,
+                            onClick = {
+                                onApplyPairingCode(speakerCodeInput)
+                                    .onSuccess {
+                                        speakerCodeError = null
+                                        isEditingSpeakerCode = false
+                                        onReconnect()
+                                        Toast.makeText(
+                                            context,
+                                            context.getString(R.string.pairing_updated),
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                                    .onFailure { speakerCodeError = it.message }
+                            },
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(Icons.Default.Link, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = if (isConnecting) {
+                                    stringResource(R.string.home_status_connecting)
+                                } else {
+                                    stringResource(R.string.pairing_connect_button)
+                                },
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                }
             }
         }
     }

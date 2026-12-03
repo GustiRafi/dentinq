@@ -278,6 +278,7 @@ private fun PaySoundRootScreen(
     val filterConfig by app.prefsRepo.filterConfig.collectAsState()
     val events by app.historyStore.events.collectAsState()
     val connectionState by app.relayManager.connectionState.collectAsState()
+    val connectedSpeakers by app.relayManager.connectedSpeakers.collectAsState()
     val ttsStatus by app.announcer.ttsStatus.collectAsState()
     val availableVoices by app.announcer.availableVoices.collectAsState()
     val playbackState by app.announcer.playbackState.collectAsState()
@@ -343,6 +344,7 @@ private fun PaySoundRootScreen(
                     audioConfig = audioConfig,
                     relayConfig = relayConfig,
                     connectionState = connectionState,
+                    connectedSpeakers = connectedSpeakers,
                     playbackState = playbackState,
                     health = health,
                     onSelectMode = { selected -> app.prefsRepo.setAppMode(selected) },
@@ -405,7 +407,11 @@ private fun PaySoundRootScreen(
                     },
                     onApplyPairingCode = { code -> app.prefsRepo.applyPairingCode(code) },
                     onReconnectRelay = {
-                        app.relayManager.restartIfRunning(subscribeToPayments = mode == AppMode.SPEAKER_ONLY)
+                        if (mode == AppMode.SPEAKER_ONLY && !speakerRunning) {
+                            SpeakerRelayService.start(context)
+                        } else {
+                            app.relayManager.restartIfRunning(subscribeToPayments = mode == AppMode.SPEAKER_ONLY)
+                        }
                     },
                     onNavigateToApps = { currentTab = NavTab.APPS.ordinal },
                     onNavigateToHistory = { currentTab = NavTab.HISTORY.ordinal }
