@@ -4,6 +4,18 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
 
+enum class ThemeMode {
+    SYSTEM,
+    LIGHT,
+    DARK
+}
+
+enum class AppLanguage(val tag: String) {
+    SYSTEM("system"),
+    INDONESIAN("id"),
+    ENGLISH("en")
+}
+
 enum class AppMode(
     val title: String,
     val shortTitle: String,

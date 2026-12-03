@@ -30,6 +30,22 @@ class AppPreferencesRepository(context: Context) {
     private val _filterConfig = MutableStateFlow(loadFilterConfig())
     val filterConfig: StateFlow<FilterConfig> = _filterConfig.asStateFlow()
 
+    private val _themeMode = MutableStateFlow(loadThemeMode())
+    val themeMode: StateFlow<ThemeMode> = _themeMode.asStateFlow()
+
+    private val _appLanguage = MutableStateFlow(loadAppLanguage())
+    val appLanguage: StateFlow<AppLanguage> = _appLanguage.asStateFlow()
+
+    fun setThemeMode(mode: ThemeMode) {
+        prefs.edit().putString(KEY_THEME_MODE, mode.name).apply()
+        _themeMode.value = mode
+    }
+
+    fun setAppLanguage(language: AppLanguage) {
+        prefs.edit().putString(KEY_APP_LANGUAGE, language.tag).apply()
+        _appLanguage.value = language
+    }
+
     fun setAppMode(mode: AppMode) {
         prefs.edit().putString(KEY_APP_MODE, mode.name).apply()
         _appMode.value = mode
@@ -247,9 +263,21 @@ class AppPreferencesRepository(context: Context) {
         ignoreOngoingNotifications = prefs.getBoolean(KEY_IGNORE_ONGOING, true)
     )
 
+    private fun loadThemeMode(): ThemeMode {
+        val saved = prefs.getString(KEY_THEME_MODE, null)
+        return ThemeMode.entries.find { it.name == saved } ?: ThemeMode.SYSTEM
+    }
+
+    private fun loadAppLanguage(): AppLanguage {
+        val saved = prefs.getString(KEY_APP_LANGUAGE, null)
+        return AppLanguage.entries.find { it.tag == saved } ?: AppLanguage.SYSTEM
+    }
+
     companion object {
         private const val PREFS_NAME = "paysound_prefs"
         private const val KEY_APP_MODE = "app_mode"
+        private const val KEY_THEME_MODE = "theme_mode"
+        private const val KEY_APP_LANGUAGE = "app_language"
         private const val KEY_MERCHANT_RULES = "merchant_rules"
         private const val KEY_ROOM_ID = "relay_room_id"
         private const val KEY_PIN = "relay_pin"
