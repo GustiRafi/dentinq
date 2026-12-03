@@ -1,0 +1,278 @@
+package com.gustirafi.gopaysoundlistener.data
+
+import android.content.Context
+import android.os.Build
+import com.gustirafi.gopaysoundlistener.parser.MerchantCatalog
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import org.json.JSONArray
+import java.security.SecureRandom
+import java.util.UUID
+
+class AppPreferencesRepository(context: Context) {
+
+    private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val secureRandom = SecureRandom()
+
+    private val _appMode = MutableStateFlow(loadAppMode())
+    val appMode: StateFlow<AppMode> = _appMode.asStateFlow()
+
+    private val _merchantRules = MutableStateFlow(loadMerchantRules())
+    val merchantRules: StateFlow<List<MerchantRule>> = _merchantRules.asStateFlow()
+
+    private val _relayConfig = MutableStateFlow(loadRelayConfig())
+    val relayConfig: StateFlow<RelayConfig> = _relayConfig.asStateFlow()
+
+    private val _audioConfig = MutableStateFlow(loadAudioConfig())
+    val audioConfig: StateFlow<AudioConfig> = _audioConfig.asStateFlow()
+
+    private val _filterConfig = MutableStateFlow(loadFilterConfig())
+    val filterConfig: StateFlow<FilterConfig> = _filterConfig.asStateFlow()
+
+    fun setAppMode(mode: AppMode) {
+        prefs.edit().putString(KEY_APP_MODE, mode.name).apply()
+        _appMode.value = mode
+    }
+
+    fun toggleMerchant(ruleId: String, enabled: Boolean) {
+        val updated = _merchantRules.value.map {
+            if (it.id == ruleId) it.copy(enabled = enabled) else it
+        }
+        saveMerchantRules(updated)
+    }
+
+    fun updateMerchantRule(updatedRule: MerchantRule) {
+        val exists = _merchantRules.value.any { it.id == updatedRule.id }
+        val updated = if (exists) {
+            _merchantRules.value.map { if (it.id == updatedRule.id) updatedRule else it }
+        } else {
+            _merchantRules.value + updatedRule
+        }
+        saveMerchantRules(updated)
+    }
+
+    fun addCustomAppRule(
+        displayName: String,
+        packageName: String,
+        filterMode: FilterMode = FilterMode.STRICT_INCOMING
+    ): MerchantRule {
+        val existingByPkg = _merchantRules.value.find { packageName in it.packageNames }
+        if (existingByPkg != null) {
+            val enabledRule = existingByPkg.copy(enabled = true)
+            updateMerchantRule(enabledRule)
+            return enabledRule
+        }
+
+        val rule = MerchantRule(
+            id = "custom_${UUID.randomUUID().toString().take(8)}",
+            displayName = displayName,
+            category = MerchantCategory.CUSTOM,
+            packageNames = listOf(packageName),
+            positiveKeywords = MerchantCatalog.commonPositiveKeywords,
+            negativeKeywords = MerchantCatalog.commonNegativeKeywords,
+            filterMode = filterMode,
+            enabled = true,
+            isCustom = true
+        )
+        saveMerchantRules(_merchantRules.value + rule)
+        return rule
+    }
+
+    fun removeCustomRule(ruleId: String) {
+        val updated = _merchantRules.value.filterNot { it.id == ruleId && it.isCustom }
+        saveMerchantRules(updated)
+    }
+
+    fun updateRelayConfig(transform: (RelayConfig) -> RelayConfig) {
+        val updated = transform(_relayConfig.value)
+        saveRelayConfig(updated)
+    }
+
+    fun generateNewPairing(): RelayConfig {
+        val (roomId, pin) = createRandomPairing()
+        val updated = _relayConfig.value.copy(roomId = roomId, pin = pin)
+        saveRelayConfig(updated)
+        return updated
+    }
+
+    private fun createRandomPairing(): Pair<String, String> {
+        val chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+        val roomSuffix = buildString(6) {
+            repeat(6) { append(chars[secureRandom.nextInt(chars.length)]) }
+        }
+        val pin = (100000 + secureRandom.nextInt(900000)).toString()
+        return "PS-$roomSuffix" to pin
+    }
+
+    fun applyPairingCode(rawCode: String): Result<RelayConfig> {
+        val cleaned = rawCode.trim()
+        val parts = cleaned.split(":")
+        if (parts.size != 2) {
+            return Result.failure(IllegalArgumentException("Format kode harus ROOM:PIN (contoh: PS-8F3K9A:482910)"))
+        }
+        val room = parts[0].trim().uppercase()
+        val pin = parts[1].trim()
+        if (room.length < 4 || pin.length < 4) {
+            return Result.failure(IllegalArgumentException("Room ID atau PIN terlalu pendek"))
+        }
+        val updated = _relayConfig.value.copy(roomId = room, pin = pin)
+        saveRelayConfig(updated)
+        return Result.success(updated)
+    }
+
+    fun updateAudioConfig(transform: (AudioConfig) -> AudioConfig) {
+        val updated = transform(_audioConfig.value)
+        prefs.edit()
+            .putBoolean(KEY_CHIME_ENABLED, updated.chimeEnabled)
+            .putString(KEY_CHIME_SOUND, updated.chimeSound.id)
+            .putString(KEY_CUSTOM_CHIME_URI, updated.customChimeUri)
+            .putBoolean(KEY_TTS_ENABLED, updated.ttsEnabled)
+            .putString(KEY_SELECTED_VOICE, updated.selectedVoiceName)
+            .putString(KEY_SPEECH_TEMPLATE, updated.speechTemplate)
+            .putFloat(KEY_SPEECH_RATE, updated.speechRate)
+            .putFloat(KEY_PITCH, updated.pitch)
+            .putBoolean(KEY_OVERRIDE_VOLUME, updated.overrideVolume)
+            .putInt(KEY_TARGET_VOLUME, updated.targetVolumePercent)
+            .apply()
+        _audioConfig.value = updated
+    }
+
+    fun updateFilterConfig(transform: (FilterConfig) -> FilterConfig) {
+        val updated = transform(_filterConfig.value)
+        prefs.edit()
+            .putLong(KEY_MIN_AMOUNT, updated.minAmountRupiah)
+            .putInt(KEY_DEDUP_SECONDS, updated.dedupWindowSeconds)
+            .putBoolean(KEY_IGNORE_ONGOING, updated.ignoreOngoingNotifications)
+            .apply()
+        _filterConfig.value = updated
+    }
+
+    private fun saveMerchantRules(rules: List<MerchantRule>) {
+        val arr = JSONArray()
+        rules.forEach { arr.put(it.toJson()) }
+        prefs.edit().putString(KEY_MERCHANT_RULES, arr.toString()).apply()
+        _merchantRules.value = rules
+    }
+
+    private fun persistRelayConfig(config: RelayConfig) {
+        prefs.edit()
+            .putString(KEY_ROOM_ID, config.roomId)
+            .putString(KEY_PIN, config.pin)
+            .putString(KEY_DEVICE_NAME, config.deviceName)
+            .putBoolean(KEY_USE_CUSTOM_BROKER, config.useCustomBroker)
+            .putString(KEY_BROKER_HOST, config.brokerHost)
+            .putInt(KEY_BROKER_PORT, config.brokerPort)
+            .putBoolean(KEY_USE_TLS, config.useTls)
+            .putString(KEY_BROKER_USER, config.username)
+            .putString(KEY_BROKER_PASS, config.password)
+            .putBoolean(KEY_LOCAL_SOUND_LISTENER, config.playLocalSoundInListenerMode)
+            .apply()
+    }
+
+    private fun saveRelayConfig(config: RelayConfig) {
+        persistRelayConfig(config)
+        _relayConfig.value = config
+    }
+
+    private fun loadAppMode(): AppMode {
+        val saved = prefs.getString(KEY_APP_MODE, null)
+        return AppMode.entries.find { it.name == saved } ?: AppMode.SINGLE_DEVICE
+    }
+
+    private fun loadMerchantRules(): List<MerchantRule> {
+        val defaults = MerchantCatalog.defaultRules()
+        val raw = prefs.getString(KEY_MERCHANT_RULES, null) ?: return defaults
+        return runCatching {
+            val arr = JSONArray(raw)
+            val savedById = buildMap {
+                for (i in 0 until arr.length()) {
+                    val rule = MerchantRule.fromJson(arr.getJSONObject(i))
+                    put(rule.id, rule)
+                }
+            }
+            val mergedDefaults = defaults.map { def -> savedById[def.id] ?: def }
+            val customRules = savedById.values.filter { it.isCustom && defaults.none { d -> d.id == it.id } }
+            mergedDefaults + customRules
+        }.getOrElse { defaults }
+    }
+
+    private fun loadRelayConfig(): RelayConfig {
+        val defaultDevice = "${Build.MANUFACTURER} ${Build.MODEL}".trim().ifBlank { "Android" }
+        val roomId = prefs.getString(KEY_ROOM_ID, "").orEmpty()
+        val pin = prefs.getString(KEY_PIN, "").orEmpty()
+        val config = RelayConfig(
+            roomId = roomId,
+            pin = pin,
+            deviceName = prefs.getString(KEY_DEVICE_NAME, defaultDevice).orEmpty().ifBlank { defaultDevice },
+            useCustomBroker = prefs.getBoolean(KEY_USE_CUSTOM_BROKER, false),
+            brokerHost = prefs.getString(KEY_BROKER_HOST, RelayConfig.DEFAULT_BROKER_HOST)
+                .orEmpty().ifBlank { RelayConfig.DEFAULT_BROKER_HOST },
+            brokerPort = prefs.getInt(KEY_BROKER_PORT, RelayConfig.DEFAULT_BROKER_PORT),
+            useTls = prefs.getBoolean(KEY_USE_TLS, true),
+            username = prefs.getString(KEY_BROKER_USER, "").orEmpty(),
+            password = prefs.getString(KEY_BROKER_PASS, "").orEmpty(),
+            playLocalSoundInListenerMode = prefs.getBoolean(KEY_LOCAL_SOUND_LISTENER, false)
+        )
+        if (!config.isPaired) {
+            val (newRoomId, newPin) = createRandomPairing()
+            val generated = config.copy(roomId = newRoomId, pin = newPin)
+            persistRelayConfig(generated)
+            return generated
+        }
+        return config
+    }
+
+    private fun loadAudioConfig(): AudioConfig {
+        val savedSoundId = prefs.getString(KEY_CHIME_SOUND, ChimeSoundOption.CLASSIC.id)
+        val chimeSound = ChimeSoundOption.entries.find { it.id == savedSoundId } ?: ChimeSoundOption.CLASSIC
+        return AudioConfig(
+            chimeEnabled = prefs.getBoolean(KEY_CHIME_ENABLED, true),
+            chimeSound = chimeSound,
+            customChimeUri = prefs.getString(KEY_CUSTOM_CHIME_URI, null)?.takeIf { it.isNotBlank() },
+            ttsEnabled = prefs.getBoolean(KEY_TTS_ENABLED, true),
+            selectedVoiceName = prefs.getString(KEY_SELECTED_VOICE, null)?.takeIf { it.isNotBlank() },
+            speechTemplate = prefs.getString(KEY_SPEECH_TEMPLATE, AudioConfig.DEFAULT_TEMPLATE)
+                .orEmpty().ifBlank { AudioConfig.DEFAULT_TEMPLATE },
+            speechRate = prefs.getFloat(KEY_SPEECH_RATE, 1.0f),
+            pitch = prefs.getFloat(KEY_PITCH, 1.0f),
+            overrideVolume = prefs.getBoolean(KEY_OVERRIDE_VOLUME, false),
+            targetVolumePercent = prefs.getInt(KEY_TARGET_VOLUME, 85)
+        )
+    }
+
+    private fun loadFilterConfig(): FilterConfig = FilterConfig(
+        minAmountRupiah = prefs.getLong(KEY_MIN_AMOUNT, 0L),
+        dedupWindowSeconds = prefs.getInt(KEY_DEDUP_SECONDS, 5),
+        ignoreOngoingNotifications = prefs.getBoolean(KEY_IGNORE_ONGOING, true)
+    )
+
+    companion object {
+        private const val PREFS_NAME = "paysound_prefs"
+        private const val KEY_APP_MODE = "app_mode"
+        private const val KEY_MERCHANT_RULES = "merchant_rules"
+        private const val KEY_ROOM_ID = "relay_room_id"
+        private const val KEY_PIN = "relay_pin"
+        private const val KEY_DEVICE_NAME = "relay_device_name"
+        private const val KEY_USE_CUSTOM_BROKER = "relay_use_custom_broker"
+        private const val KEY_BROKER_HOST = "relay_broker_host"
+        private const val KEY_BROKER_PORT = "relay_broker_port"
+        private const val KEY_USE_TLS = "relay_use_tls"
+        private const val KEY_BROKER_USER = "relay_broker_user"
+        private const val KEY_BROKER_PASS = "relay_broker_pass"
+        private const val KEY_LOCAL_SOUND_LISTENER = "relay_local_sound_listener"
+        private const val KEY_CHIME_ENABLED = "audio_chime_enabled"
+        private const val KEY_CHIME_SOUND = "audio_chime_sound"
+        private const val KEY_CUSTOM_CHIME_URI = "audio_custom_chime_uri"
+        private const val KEY_TTS_ENABLED = "audio_tts_enabled"
+        private const val KEY_SELECTED_VOICE = "audio_selected_voice"
+        private const val KEY_SPEECH_TEMPLATE = "audio_speech_template"
+        private const val KEY_SPEECH_RATE = "audio_speech_rate"
+        private const val KEY_PITCH = "audio_pitch"
+        private const val KEY_OVERRIDE_VOLUME = "audio_override_volume"
+        private const val KEY_TARGET_VOLUME = "audio_target_volume"
+        private const val KEY_MIN_AMOUNT = "filter_min_amount"
+        private const val KEY_DEDUP_SECONDS = "filter_dedup_seconds"
+        private const val KEY_IGNORE_ONGOING = "filter_ignore_ongoing"
+    }
+}
