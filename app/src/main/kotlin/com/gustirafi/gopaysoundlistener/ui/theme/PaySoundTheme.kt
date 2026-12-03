@@ -6,20 +6,32 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldColors
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,77 +39,86 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-val EmeraldPrimary = Color(0xFF0D9488)
-val EmeraldDeep = Color(0xFF0F766E)
-val EmeraldTint = Color(0xFFE6F7F5)
+val LimePrimary = Color(0xFF7AB51D)
+val LimeHero = Color(0xFFD5EFA6)
+val LimeChip = Color(0xFFBFE37F)
+val LimeSoft = Color(0xFFEEF8DA)
+val LimeDeep = Color(0xFF1A2E05)
+val PositiveGreen = Color(0xFF4D7C0F)
+val SoftCardBg = Color(0xFFF6F7F4)
+val TextPrimary = Color(0xFF111827)
+val TextMuted = Color(0xFF6B7280)
+val DividerSubtle = Color(0xFFE5E7EB)
+
 val AmberWarning = Color(0xFFD97706)
 val RedError = Color(0xFFDC2626)
-val GreenSuccess = Color(0xFF16A34A)
+val GreenSuccess = Color(0xFF4D7C0F)
 
 private val LightColors = lightColorScheme(
-    primary = EmeraldPrimary,
+    primary = LimePrimary,
     onPrimary = Color.White,
-    primaryContainer = EmeraldTint,
-    onPrimaryContainer = Color(0xFF064E49),
-    secondary = Color(0xFF0284C7),
+    primaryContainer = LimeSoft,
+    onPrimaryContainer = LimeDeep,
+    secondary = PositiveGreen,
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFE0F2FE),
-    onSecondaryContainer = Color(0xFF0C4A6E),
-    background = Color(0xFFF6F8FA),
-    onBackground = Color(0xFF0F172A),
+    secondaryContainer = LimeHero,
+    onSecondaryContainer = LimeDeep,
+    background = Color.White,
+    onBackground = TextPrimary,
     surface = Color.White,
-    onSurface = Color(0xFF0F172A),
-    surfaceVariant = Color(0xFFF1F5F9),
-    onSurfaceVariant = Color(0xFF64748B),
+    onSurface = TextPrimary,
+    surfaceVariant = SoftCardBg,
+    onSurfaceVariant = TextMuted,
     surfaceContainerLowest = Color.White,
-    surfaceContainerLow = Color(0xFFF8FAFC),
-    surfaceContainer = Color(0xFFF1F5F9),
-    surfaceContainerHigh = Color(0xFFE2E8F0),
-    surfaceContainerHighest = Color(0xFFE2E8F0),
-    outline = Color(0xFF94A3B8),
-    outlineVariant = Color(0xFFE2E8F0),
+    surfaceContainerLow = SoftCardBg,
+    surfaceContainer = SoftCardBg,
+    surfaceContainerHigh = DividerSubtle,
+    surfaceContainerHighest = DividerSubtle,
+    outline = Color(0xFF9CA3AF),
+    outlineVariant = DividerSubtle,
     error = RedError
 )
 
 private val DarkColors = darkColorScheme(
-    primary = Color(0xFF2DD4BF),
-    onPrimary = Color(0xFF042F2E),
-    primaryContainer = Color(0xFF134E4A),
-    onPrimaryContainer = Color(0xFFCCFBF1),
-    secondary = Color(0xFF38BDF8),
-    onSecondary = Color(0xFF082F49),
-    secondaryContainer = Color(0xFF075985),
-    onSecondaryContainer = Color(0xFFE0F2FE),
-    background = Color(0xFF0B1120),
-    onBackground = Color(0xFFF1F5F9),
-    surface = Color(0xFF111827),
-    onSurface = Color(0xFFF1F5F9),
-    surfaceVariant = Color(0xFF1E293B),
-    onSurfaceVariant = Color(0xFF94A3B8),
-    surfaceContainerLowest = Color(0xFF0F172A),
-    surfaceContainerLow = Color(0xFF111827),
-    surfaceContainer = Color(0xFF1E293B),
-    surfaceContainerHigh = Color(0xFF334155),
-    surfaceContainerHighest = Color(0xFF475569),
-    outline = Color(0xFF334155),
-    outlineVariant = Color(0xFF1E293B),
+    primary = Color(0xFF8FD129),
+    onPrimary = Color(0xFF142404),
+    primaryContainer = Color(0xFF284208),
+    onPrimaryContainer = Color(0xFFD5EFA6),
+    secondary = Color(0xFFA3E635),
+    onSecondary = Color(0xFF142404),
+    secondaryContainer = Color(0xFF365314),
+    onSecondaryContainer = Color(0xFFEEF8DA),
+    background = Color(0xFF0F140B),
+    onBackground = Color(0xFFF3F4F6),
+    surface = Color(0xFF161C12),
+    onSurface = Color(0xFFF3F4F6),
+    surfaceVariant = Color(0xFF20281B),
+    onSurfaceVariant = Color(0xFF9CA3AF),
+    surfaceContainerLowest = Color(0xFF0F140B),
+    surfaceContainerLow = Color(0xFF161C12),
+    surfaceContainer = Color(0xFF20281B),
+    surfaceContainerHigh = Color(0xFF2D3827),
+    surfaceContainerHighest = Color(0xFF3A4733),
+    outline = Color(0xFF4B5563),
+    outlineVariant = Color(0xFF283222),
     error = Color(0xFFF87171)
 )
 
 @Composable
 fun CleanCard(
     modifier: Modifier = Modifier,
-    cornerRadius: Dp = 18.dp,
-    containerColor: Color = MaterialTheme.colorScheme.surface,
+    cornerRadius: Dp = 20.dp,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceVariant,
+    border: BorderStroke? = null,
     onClick: (() -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
     val shape = RoundedCornerShape(cornerRadius)
-    val border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.85f))
     if (onClick != null) {
         Surface(
             onClick = onClick,
@@ -134,7 +155,7 @@ fun CleanSwitch(
             checkedTrackColor = MaterialTheme.colorScheme.primary,
             checkedBorderColor = Color.Transparent,
             uncheckedThumbColor = Color.White,
-            uncheckedTrackColor = if (isDark) Color(0xFF334155) else Color(0xFFCBD5E1),
+            uncheckedTrackColor = if (isDark) Color(0xFF374151) else Color(0xFFD1D5DB),
             uncheckedBorderColor = Color.Transparent
         )
     )
@@ -160,7 +181,7 @@ fun EmptyStateView(
                 modifier = Modifier
                     .size(68.dp)
                     .clip(CircleShape)
-                    .background(tint.copy(alpha = 0.12f)),
+                    .background(LimeSoft),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -196,17 +217,17 @@ fun CompactEmptyStateRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
+            .clip(RoundedCornerShape(14.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Box(
             modifier = Modifier
-                .size(34.dp)
+                .size(36.dp)
                 .clip(CircleShape)
-                .background(tint.copy(alpha = 0.14f)),
+                .background(LimeSoft),
             contentAlignment = Alignment.Center
         ) {
             Icon(
@@ -222,6 +243,147 @@ fun CompactEmptyStateRow(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f)
         )
+    }
+}
+
+@Composable
+fun cleanTextFieldColors(): TextFieldColors = TextFieldDefaults.colors(
+    focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+    disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+    errorContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+    focusedIndicatorColor = Color.Transparent,
+    unfocusedIndicatorColor = Color.Transparent,
+    disabledIndicatorColor = Color.Transparent,
+    errorIndicatorColor = Color.Transparent,
+    focusedLabelColor = MaterialTheme.colorScheme.primary,
+    unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    cursorColor = MaterialTheme.colorScheme.primary
+)
+
+@Composable
+fun CleanTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    modifier: Modifier = Modifier,
+    placeholder: String? = null,
+    supportingText: String? = null,
+    readOnly: Boolean = false,
+    singleLine: Boolean = true,
+    isError: Boolean = false,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
+    trailingIcon: (@Composable () -> Unit)? = null
+) {
+    TextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = { Text(label) },
+        placeholder = placeholder?.let { { Text(it) } },
+        supportingText = supportingText?.let { { Text(it) } },
+        readOnly = readOnly,
+        singleLine = singleLine,
+        isError = isError,
+        keyboardOptions = keyboardOptions,
+        visualTransformation = visualTransformation,
+        trailingIcon = trailingIcon,
+        shape = RoundedCornerShape(14.dp),
+        colors = cleanTextFieldColors(),
+        modifier = modifier
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CleanBottomSheet(
+    onDismissRequest: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onDismissRequest,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        scrimColor = Color.Black.copy(alpha = 0.45f),
+        tonalElevation = 0.dp,
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        dragHandle = {
+            BottomSheetDefaults.DragHandle(
+                color = MaterialTheme.colorScheme.outlineVariant
+            )
+        },
+        content = content
+    )
+}
+
+@Composable
+fun CleanDialog(
+    onDismissRequest: () -> Unit,
+    title: String,
+    icon: ImageVector? = null,
+    headerAction: (@Composable () -> Unit)? = null,
+    confirmButton: @Composable () -> Unit,
+    dismissButton: (@Composable () -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    CleanBottomSheet(onDismissRequest = onDismissRequest) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                if (icon != null) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(LimeSoft),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            tint = LimeDeep,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
+                )
+                headerAction?.invoke()
+            }
+
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                content = content
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (dismissButton != null) {
+                    dismissButton()
+                    Spacer(Modifier.width(8.dp))
+                }
+                confirmButton()
+            }
+        }
     }
 }
 
