@@ -37,6 +37,7 @@ import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.RecordVoiceOver
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material.icons.outlined.RecordVoiceOver
@@ -358,8 +359,7 @@ fun SettingsScreen(
                         shape = RoundedCornerShape(14.dp),
                         color = MaterialTheme.colorScheme.surface
                     ) {
-                        val isVoicePlaying = playbackState is PlaybackState.Playing &&
-                            (playbackState.voiceName != null || playbackState.isTest)
+                        val isVoicePlaying = playbackState is PlaybackState.Playing && playbackState.isVoicePreview
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -406,7 +406,7 @@ fun SettingsScreen(
                                 }
                             ) {
                                 Icon(
-                                    imageVector = if (isVoicePlaying) Icons.AutoMirrored.Filled.VolumeUp else Icons.Default.PlayArrow,
+                                    imageVector = if (isVoicePlaying) Icons.Default.Stop else Icons.Default.PlayArrow,
                                     contentDescription = stringResource(R.string.settings_play_voice_cd),
                                     tint = MaterialTheme.colorScheme.primary
                                 )
@@ -913,7 +913,7 @@ private fun VoiceSettingsSheet(
                                         onPreviewVoice(voice.name)
                                     }) {
                                         Icon(
-                                            imageVector = if (isSpeakingThis) Icons.AutoMirrored.Filled.VolumeUp else Icons.Default.PlayArrow,
+                                            imageVector = if (isSpeakingThis) Icons.Default.Stop else Icons.Default.PlayArrow,
                                             contentDescription = stringResource(R.string.voice_preview_cd),
                                             tint = MaterialTheme.colorScheme.primary
                                         )

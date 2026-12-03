@@ -347,7 +347,7 @@ private fun PaySoundRootScreen(
                     playbackState = playbackState,
                     health = health,
                     onSelectMode = { selected -> app.prefsRepo.setAppMode(selected) },
-                    onTestSound = { app.announcer.enqueueTest() },
+                    onTestSound = { app.announcer.toggleTest() },
                     onSimulatePayment = { rule: MerchantRule, amount: Long ->
                         val formattedAmt = PaymentNotificationParser.formatRupiah(amount)
                         val event = PaymentEvent(
@@ -383,7 +383,7 @@ private fun PaySoundRootScreen(
                             AppMode.SPEAKER_ONLY -> app.announcer.enqueuePayment(event)
                         }
                     },
-                    onReplaySound = { event -> app.announcer.enqueuePayment(event) },
+                    onReplaySound = { event -> app.announcer.toggleReplayPayment(event) },
                     onToggleSpeakerService = { start ->
                         if (start) SpeakerRelayService.start(context)
                         else SpeakerRelayService.stop(context)
@@ -429,7 +429,7 @@ private fun PaySoundRootScreen(
                     todayTotalAmount = todayTotalAmount,
                     monitoredPackages = rules.flatMap { it.packageNames }.toSet(),
                     playbackState = playbackState,
-                    onReplaySound = { event -> app.announcer.enqueuePayment(event) },
+                    onReplaySound = { event -> app.announcer.toggleReplayPayment(event) },
                     onClearHistory = { app.historyStore.clear() },
                     onClearRawLogs = { NotificationLog.clear() },
                     onMonitorPackage = { pkg ->
@@ -454,9 +454,9 @@ private fun PaySoundRootScreen(
                     onUpdateAudio = { transform -> app.prefsRepo.updateAudioConfig(transform) },
                     onUpdateFilter = { transform -> app.prefsRepo.updateFilterConfig(transform) },
                     onUpdateRelay = { transform -> app.prefsRepo.updateRelayConfig(transform) },
-                    onPreviewChime = { option, uri -> app.announcer.previewChime(option, uri) },
-                    onPreviewVoice = { voiceName -> app.announcer.previewVoice(voiceName) },
-                    onTestSound = { app.announcer.enqueueTest() },
+                    onPreviewChime = { option, uri -> app.announcer.togglePreviewChime(option, uri) },
+                    onPreviewVoice = { voiceName -> app.announcer.togglePreviewVoice(voiceName) },
+                    onTestSound = { app.announcer.toggleTest() },
                     onOpenNotificationListenerSettings = openNotificationListenerSettings,
                     onRequestPostNotificationPermission = {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

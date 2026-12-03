@@ -2,6 +2,7 @@ package com.gustirafi.gopaysoundlistener.ui.screens
 
 import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,13 +21,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.filled.AddCircleOutline
 import androidx.compose.material.icons.filled.DeleteSweep
-import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -394,7 +394,8 @@ private fun PaymentEventRow(
                 if (isPlaying) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
                 else Color.Transparent
             )
-            .padding(vertical = 6.dp, horizontal = if (isPlaying) 8.dp else 0.dp),
+            .clickable { onReplaySound() }
+            .padding(vertical = 8.dp, horizontal = if (isPlaying) 8.dp else 0.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -447,22 +448,28 @@ private fun PaymentEventRow(
             color = extraColors.positiveAmount
         )
 
-        IconButton(
+        Surface(
             onClick = onReplaySound,
-            modifier = Modifier
-                .size(36.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(
-                    if (isPlaying) MaterialTheme.colorScheme.secondaryContainer
-                    else MaterialTheme.colorScheme.surfaceVariant
-                )
+            shape = RoundedCornerShape(10.dp),
+            color = if (isPlaying) {
+                MaterialTheme.colorScheme.secondaryContainer
+            } else {
+                MaterialTheme.colorScheme.surfaceVariant
+            },
+            modifier = Modifier.size(38.dp)
         ) {
-            Icon(
-                imageVector = if (isPlaying) Icons.Default.GraphicEq else Icons.Default.PlayArrow,
-                contentDescription = stringResource(R.string.history_replay_cd),
-                tint = if (isPlaying) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.size(18.dp)
-            )
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = if (isPlaying) Icons.Default.Stop else Icons.Default.PlayArrow,
+                    contentDescription = stringResource(R.string.history_replay_cd),
+                    tint = if (isPlaying) {
+                        MaterialTheme.colorScheme.onSecondaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
+                    modifier = Modifier.size(20.dp)
+                )
+            }
         }
     }
 }

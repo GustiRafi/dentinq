@@ -47,6 +47,7 @@ sealed interface PlaybackState {
         val label: String,
         val chimeOption: ChimeSoundOption? = null,
         val voiceName: String? = null,
+        val isVoicePreview: Boolean = false,
         val eventId: String? = null,
         val isTest: Boolean = false
     ) : PlaybackState
@@ -87,9 +88,8 @@ class PaymentAnnouncer(
     private val pendingUtterances = mutableMapOf<String, CompletableDeferred<Unit>>()
 
     private val previewGeneration = AtomicInteger(0)
-    private var activePreviewPlayer: MediaPlayer? = null
-    private var activePreviewContinuation: (() -> Unit)? = null
-    private var isCurrentlyPlayingPreview = false
+    private var activePlayer: MediaPlayer? = null
+    private var activeContinuation: (() -> Unit)? = null
 
     init {
         initTts()
@@ -101,6 +101,11 @@ class PaymentAnnouncer(
                 playSequential(request)
             }
         }
+    }
+
+    fun stopPlayback() {
+        previewGeneration.incrementAndGet()
+        interruptActivePlayback()
     }
 
     fun enqueuePayment(event: PaymentEvent, customTemplate: String? = null) {
@@ -121,6 +126,42 @@ class PaymentAnnouncer(
         )
     }
 
+    fun toggleReplayPayment(event: PaymentEvent, customTemplate: String? = null) {
+        val current = _playbackState.value as? PlaybackState.Playing
+        if (current != null && current.eventId == event.eventId) {
+            stopPlayback()
+            return
+        }
+        val config = prefsRepo.audioConfig.value
+        val template = customTemplate?.takeIf { it.isNotBlank() } ?: config.speechTemplate
+        val text = IndonesianNumberFormatter.buildAnnouncementText(
+            template = template,
+            merchantName = event.merchantName,
+            amount = event.amount,
+            fallbackBody = event.rawText
+        )
+        val gen = previewGeneration.incrementAndGet()
+        interruptActivePlayback()
+        queue.trySend(
+            AnnouncementRequest(
+                text = text,
+                isPreview = true,
+                previewGen = gen,
+                eventId = event.eventId,
+                playingLabel = "${event.merchantName} ${event.formattedAmount}".trim()
+            )
+        )
+    }
+
+    fun toggleTest(merchantName: String = "GoPay", amount: Long = 25000L) {
+        val current = _playbackState.value as? PlaybackState.Playing
+        if (current != null && current.isTest) {
+            stopPlayback()
+            return
+        }
+        enqueueTest(merchantName, amount)
+    }
+
     fun enqueueTest(merchantName: String = "GoPay", amount: Long = 25000L) {
         val config = prefsRepo.audioConfig.value
         val text = IndonesianNumberFormatter.buildAnnouncementText(
@@ -129,7 +170,7 @@ class PaymentAnnouncer(
             amount = amount
         )
         val gen = previewGeneration.incrementAndGet()
-        interruptActivePreview()
+        interruptActivePlayback()
         queue.trySend(
             AnnouncementRequest(
                 text = text,
@@ -142,9 +183,18 @@ class PaymentAnnouncer(
         )
     }
 
+    fun togglePreviewChime(option: ChimeSoundOption, customUri: String? = null) {
+        val current = _playbackState.value as? PlaybackState.Playing
+        if (current != null && current.chimeOption == option) {
+            stopPlayback()
+            return
+        }
+        previewChime(option, customUri)
+    }
+
     fun previewChime(option: ChimeSoundOption, customUri: String? = null) {
         val gen = previewGeneration.incrementAndGet()
-        interruptActivePreview()
+        interruptActivePlayback()
         queue.trySend(
             AnnouncementRequest(
                 text = "",
@@ -158,6 +208,15 @@ class PaymentAnnouncer(
         )
     }
 
+    fun togglePreviewVoice(voiceName: String?) {
+        val current = _playbackState.value as? PlaybackState.Playing
+        if (current != null && current.isVoicePreview && current.voiceName == voiceName) {
+            stopPlayback()
+            return
+        }
+        previewVoice(voiceName)
+    }
+
     fun previewVoice(voiceName: String?) {
         val config = prefsRepo.audioConfig.value
         val text = IndonesianNumberFormatter.buildAnnouncementText(
@@ -166,7 +225,7 @@ class PaymentAnnouncer(
             amount = 25000L
         )
         val gen = previewGeneration.incrementAndGet()
-        interruptActivePreview()
+        interruptActivePlayback()
         queue.trySend(
             AnnouncementRequest(
                 text = text,
@@ -179,20 +238,20 @@ class PaymentAnnouncer(
         )
     }
 
-    private fun interruptActivePreview() {
-        if (!isCurrentlyPlayingPreview) return
+    private fun interruptActivePlayback() {
         runCatching {
-            activePreviewPlayer?.let { mp ->
+            activePlayer?.let { mp ->
                 if (mp.isPlaying) mp.stop()
                 mp.release()
             }
         }
-        activePreviewPlayer = null
-        activePreviewContinuation?.invoke()
-        activePreviewContinuation = null
+        activePlayer = null
+        activeContinuation?.invoke()
+        activeContinuation = null
         runCatching { tts?.stop() }
         pendingUtterances.values.forEach { it.complete(Unit) }
         pendingUtterances.clear()
+        _playbackState.value = PlaybackState.Idle
     }
 
     fun reinitializeTts() {
@@ -287,13 +346,13 @@ class PaymentAnnouncer(
         val shouldSpeak = !request.chimeOnly && (request.voiceOnly || config.ttsEnabled)
         if (!shouldPlayChime && !shouldSpeak) return
 
-        isCurrentlyPlayingPreview = request.isPreview
         _playbackState.value = PlaybackState.Playing(
             label = request.playingLabel,
             chimeOption = if (request.chimeOnly) request.overrideChime else null,
             voiceName = if (request.voiceOnly) request.overrideVoiceName else null,
+            isVoicePreview = request.voiceOnly,
             eventId = request.eventId,
-            isTest = request.isPreview && !request.chimeOnly && !request.voiceOnly
+            isTest = request.isPreview && !request.chimeOnly && !request.voiceOnly && request.eventId == null
         )
 
         val previousVolume = maybeBoostVolume(config)
@@ -303,7 +362,7 @@ class PaymentAnnouncer(
             if (shouldPlayChime) {
                 val chime = request.overrideChime ?: config.chimeSound
                 val customUri = request.overrideCustomUri ?: config.customChimeUri
-                playChimeSuspending(chime, customUri, request.isPreview)
+                playChimeSuspending(chime, customUri)
             }
             if (shouldSpeak && request.text.isNotBlank()) {
                 if (request.isPreview && request.previewGen != previewGeneration.get()) return
@@ -313,9 +372,8 @@ class PaymentAnnouncer(
         } catch (t: Throwable) {
             Log.e(TAG, "Audio playback error", t)
         } finally {
-            isCurrentlyPlayingPreview = false
-            activePreviewPlayer = null
-            activePreviewContinuation = null
+            activePlayer = null
+            activeContinuation = null
             abandonAudioFocus(focusRequest)
             restoreVolume(previousVolume)
             _playbackState.value = PlaybackState.Idle
@@ -362,8 +420,7 @@ class PaymentAnnouncer(
 
     private suspend fun playChimeSuspending(
         option: ChimeSoundOption,
-        customUri: String?,
-        isPreview: Boolean
+        customUri: String?
     ) = withTimeoutOrNull(4000L) {
         withContext(Dispatchers.Main) {
             suspendCancellableCoroutine<Unit> { cont ->
@@ -372,11 +429,9 @@ class PaymentAnnouncer(
                     if (cont.isActive) cont.resume(Unit)
                     return@suspendCancellableCoroutine
                 }
-                if (isPreview) {
-                    activePreviewPlayer = player
-                    activePreviewContinuation = {
-                        if (cont.isActive) cont.resume(Unit)
-                    }
+                activePlayer = player
+                activeContinuation = {
+                    if (cont.isActive) cont.resume(Unit)
                 }
                 player.setAudioAttributes(
                     AudioAttributes.Builder()
@@ -386,12 +441,12 @@ class PaymentAnnouncer(
                 )
                 player.setOnCompletionListener { mp ->
                     runCatching { mp.release() }
-                    if (activePreviewPlayer === mp) activePreviewPlayer = null
+                    if (activePlayer === mp) activePlayer = null
                     if (cont.isActive) cont.resume(Unit)
                 }
                 player.setOnErrorListener { mp, _, _ ->
                     runCatching { mp.release() }
-                    if (activePreviewPlayer === mp) activePreviewPlayer = null
+                    if (activePlayer === mp) activePlayer = null
                     if (cont.isActive) cont.resume(Unit)
                     true
                 }

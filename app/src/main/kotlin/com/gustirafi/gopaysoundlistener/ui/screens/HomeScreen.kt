@@ -213,7 +213,7 @@ fun HomeScreen(
                 audioConfig = audioConfig,
                 health = health,
                 connectionState = connectionState,
-                isPlayingSound = playbackState is PlaybackState.Playing,
+                isPlayingSound = playbackState is PlaybackState.Playing && playbackState.isTest,
                 onTestSound = onTestSound,
                 onOpenSimulate = { showSimulateDialog = true },
                 onOpenModeSheet = { showModeSheet = true },
@@ -563,9 +563,9 @@ private fun HeroLimeCard(
             ) {
                 if (mode != AppMode.LISTENER_ONLY) {
                     HeroActionPill(
-                        icon = if (isPlayingSound) Icons.Default.GraphicEq else Icons.AutoMirrored.Filled.VolumeUp,
+                        icon = if (isPlayingSound) Icons.Default.Stop else Icons.AutoMirrored.Filled.VolumeUp,
                         label = if (isPlayingSound) {
-                            stringResource(R.string.home_playing)
+                            stringResource(R.string.action_stop)
                         } else {
                             stringResource(R.string.home_test_sound)
                         },
