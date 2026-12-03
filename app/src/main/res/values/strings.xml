@@ -220,6 +220,8 @@
     <string name="voice_pitch_label">Voice Pitch: %1$s</string>
     <string name="voice_auto_volume_title">Auto Boost Volume</string>
     <string name="voice_auto_volume_sub">Ensure media volume is at least %1$d%% when announcing.</string>
+    <string name="voice_pause_media_title">Auto Pause Music &amp; Video</string>
+    <string name="voice_pause_media_sub">Pause active music or video players while the payment sound plays, then resume afterward.</string>
 
     <!-- Filter Settings Sheet -->
     <string name="filter_sheet_title">Notification Filter &amp; Anti-Duplicate</string>

@@ -227,7 +227,8 @@ data class AudioConfig(
     val speechRate: Float = 1.0f,
     val pitch: Float = 1.0f,
     val overrideVolume: Boolean = false,
-    val targetVolumePercent: Int = 85
+    val targetVolumePercent: Int = 85,
+    val pauseOtherMedia: Boolean = true
 ) {
     companion object {
         const val DEFAULT_TEMPLATE = "Pembayaran {merchant} sebesar {amount} telah diterima"

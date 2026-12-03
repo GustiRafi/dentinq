@@ -984,6 +984,13 @@ private fun VoiceSettingsSheet(
                         valueRange = 30f..100f
                     )
                 }
+                Spacer(Modifier.height(8.dp))
+                SwitchSettingRow(
+                    title = stringResource(R.string.voice_pause_media_title),
+                    subtitle = stringResource(R.string.voice_pause_media_sub),
+                    checked = audioConfig.pauseOtherMedia,
+                    onCheckedChange = { checked -> onUpdateAudio { it.copy(pauseOtherMedia = checked) } }
+                )
             }
         }
     }

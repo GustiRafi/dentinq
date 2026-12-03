@@ -154,6 +154,7 @@ class AppPreferencesRepository(context: Context) {
             .putFloat(KEY_PITCH, updated.pitch)
             .putBoolean(KEY_OVERRIDE_VOLUME, updated.overrideVolume)
             .putInt(KEY_TARGET_VOLUME, updated.targetVolumePercent)
+            .putBoolean(KEY_PAUSE_OTHER_MEDIA, updated.pauseOtherMedia)
             .apply()
         _audioConfig.value = updated
     }
@@ -257,7 +258,8 @@ class AppPreferencesRepository(context: Context) {
             speechRate = prefs.getFloat(KEY_SPEECH_RATE, 1.0f),
             pitch = prefs.getFloat(KEY_PITCH, 1.0f),
             overrideVolume = prefs.getBoolean(KEY_OVERRIDE_VOLUME, false),
-            targetVolumePercent = prefs.getInt(KEY_TARGET_VOLUME, 85)
+            targetVolumePercent = prefs.getInt(KEY_TARGET_VOLUME, 85),
+            pauseOtherMedia = prefs.getBoolean(KEY_PAUSE_OTHER_MEDIA, true)
         )
     }
 
@@ -303,6 +305,7 @@ class AppPreferencesRepository(context: Context) {
         private const val KEY_PITCH = "audio_pitch"
         private const val KEY_OVERRIDE_VOLUME = "audio_override_volume"
         private const val KEY_TARGET_VOLUME = "audio_target_volume"
+        private const val KEY_PAUSE_OTHER_MEDIA = "audio_pause_other_media"
         private const val KEY_MIN_AMOUNT = "filter_min_amount"
         private const val KEY_DEDUP_SECONDS = "filter_dedup_seconds"
         private const val KEY_IGNORE_ONGOING = "filter_ignore_ongoing"

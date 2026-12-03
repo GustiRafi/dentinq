@@ -23,6 +23,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -367,11 +368,16 @@ class PaymentAnnouncer(
             isTest = request.isPreview && !request.chimeOnly && !request.voiceOnly && request.eventId == null
         )
 
+        val wasMediaPlaying = config.pauseOtherMedia && runCatching { audioManager.isMusicActive }.getOrDefault(false)
+        val focusRequest = requestAudioFocus(config.pauseOtherMedia)
         val previousVolume = maybeBoostVolume(config)
-        val focusRequest = requestAudioFocus()
 
         try {
+            if (wasMediaPlaying) {
+                delay(150L)
+            }
             if (shouldPlayChime) {
+                if (request.isPreview && request.previewGen != previewGeneration.get()) return
                 val chime = request.overrideChime ?: config.chimeSound
                 val customUri = request.overrideCustomUri ?: config.customChimeUri
                 playChimeSuspending(chime, customUri)
@@ -414,13 +420,19 @@ class PaymentAnnouncer(
         }
     }
 
-    private fun requestAudioFocus(): AudioFocusRequest {
+    private fun requestAudioFocus(pauseOtherMedia: Boolean): AudioFocusRequest {
         val attrs = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_MEDIA)
             .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
             .build()
-        val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+        val focusGain = if (pauseOtherMedia) {
+            AudioManager.AUDIOFOCUS_GAIN_TRANSIENT
+        } else {
+            AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK
+        }
+        val req = AudioFocusRequest.Builder(focusGain)
             .setAudioAttributes(attrs)
+            .setAcceptsDelayedFocusGain(false)
             .build()
         audioManager.requestAudioFocus(req)
         return req

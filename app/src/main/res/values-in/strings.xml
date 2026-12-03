@@ -220,6 +220,8 @@
     <string name="voice_pitch_label">Nada Suara (Pitch): %1$s</string>
     <string name="voice_auto_volume_title">Naikkan Volume Otomatis</string>
     <string name="voice_auto_volume_sub">Pastikan volume media minimal %1$d%% saat berbunyi.</string>
+    <string name="voice_pause_media_title">Jeda Musik &amp; Video Otomatis</string>
+    <string name="voice_pause_media_sub">Otomatis menjeda musik atau video yang sedang diputar saat suara pembayaran berbunyi, lalu melanjutkannya lagi.</string>
 
     <!-- Filter Settings Sheet -->
     <string name="filter_sheet_title">Filter Notifikasi &amp; Anti-Duplikat</string>
