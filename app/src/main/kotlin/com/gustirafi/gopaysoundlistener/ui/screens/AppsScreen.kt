@@ -3,6 +3,7 @@ package com.gustirafi.gopaysoundlistener.ui.screens
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,30 +20,28 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.SearchOff
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import com.gustirafi.gopaysoundlistener.ui.theme.CleanSwitch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -52,11 +51,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.gustirafi.gopaysoundlistener.data.FilterMode
 import com.gustirafi.gopaysoundlistener.data.MerchantCategory
 import com.gustirafi.gopaysoundlistener.data.MerchantRule
@@ -65,23 +67,29 @@ import com.gustirafi.gopaysoundlistener.parser.InstalledAppsHelper
 import com.gustirafi.gopaysoundlistener.parser.ParseResult
 import com.gustirafi.gopaysoundlistener.parser.PaymentNotificationParser
 import com.gustirafi.gopaysoundlistener.ui.components.MerchantLogo
+import com.gustirafi.gopaysoundlistener.ui.theme.CleanBottomSheet
 import com.gustirafi.gopaysoundlistener.ui.theme.CleanCard
+import com.gustirafi.gopaysoundlistener.ui.theme.CleanDialog
+import com.gustirafi.gopaysoundlistener.ui.theme.CleanSwitch
+import com.gustirafi.gopaysoundlistener.ui.theme.CleanTextField
 import com.gustirafi.gopaysoundlistener.ui.theme.EmptyStateView
 import com.gustirafi.gopaysoundlistener.ui.theme.GreenSuccess
+import com.gustirafi.gopaysoundlistener.ui.theme.LimeDeep
+import com.gustirafi.gopaysoundlistener.ui.theme.LimeSoft
 
 private enum class AppFilterTab(val label: String) {
     ALL("Semua"),
     INSTALLED("Terpasang"),
     EWALLET("E-Wallet"),
-    BANK("Bank & QRIS"),
+    BANK("Bank"),
     CUSTOM("Kustom")
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppsScreen(
     rules: List<MerchantRule>,
     parser: PaymentNotificationParser,
+    onNavigateBack: () -> Unit,
     onToggleRule: (String, Boolean) -> Unit,
     onUpdateRule: (MerchantRule) -> Unit,
     onAddCustomApp: (String, String) -> Unit,
@@ -127,59 +135,99 @@ fun AppsScreen(
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                // Top Back + + Kustom pill
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Aplikasi Terpantau",
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                        Text(
-                            text = "$activeCount aktif • Ketuk kartu untuk atur filter",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .clickable { onNavigateBack() },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Kembali",
+                            modifier = Modifier.size(20.dp)
                         )
                     }
-                    FilledTonalButton(
+
+                    Surface(
                         onClick = { showAppPicker = true },
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(999.dp),
+                        color = LimeSoft
                     ) {
-                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text("Tambah App")
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Add,
+                                contentDescription = null,
+                                tint = LimeDeep,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = "Kustom",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = LimeDeep
+                            )
+                        }
                     }
                 }
 
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    placeholder = { Text("Cari merchant atau package...") },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                    singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth()
+                Text(
+                    text = "Aplikasi Didengarkan",
+                    fontSize = 26.sp,
+                    fontWeight = FontWeight.ExtraBold
                 )
 
+                // Soft Flat Search Bar
+                SoftSearchBar(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    placeholder = "Cari GoPay, DANA, OVO, atau bank..."
+                )
+
+                // Solid Pill Filter Chips
                 Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     AppFilterTab.entries.forEach { tab ->
-                        FilterChip(
-                            selected = selectedTab == tab,
+                        val selected = selectedTab == tab
+                        Surface(
                             onClick = { selectedTab = tab },
-                            label = { Text(tab.label) }
-                        )
+                            shape = RoundedCornerShape(999.dp),
+                            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
+                        ) {
+                            Text(
+                                text = tab.label,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface
+                            )
+                        }
                     }
                 }
+
+                Text(
+                    text = "Merchant Aktif ($activeCount)",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
             }
         }
 
@@ -189,21 +237,27 @@ fun AppsScreen(
                     icon = if (searchQuery.isNotBlank()) Icons.Outlined.SearchOff else Icons.Outlined.Apps,
                     title = if (searchQuery.isNotBlank()) "Aplikasi Tidak Ditemukan" else "Belum Ada Aplikasi di Kategori Ini",
                     subtitle = if (searchQuery.isNotBlank()) {
-                        "Coba kata kunci lain atau ketuk '+ Tambah App' untuk memilih dari aplikasi terpasang."
+                        "Coba kata kunci lain atau ketuk '+ Kustom' untuk memilih dari aplikasi terpasang."
                     } else {
-                        "Ketuk '+ Tambah App' untuk menambahkan aplikasi pembayaran lainnya."
+                        "Ketuk '+ Kustom' untuk menambahkan aplikasi pembayaran lainnya."
                     },
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 32.dp)
                 )
             }
         } else {
             items(filteredRules, key = { it.id }) { rule ->
-                MerchantRuleCard(
+                MerchantRuleRow(
                     rule = rule,
                     isInstalled = installedMap[rule.id] == true,
                     iconBitmap = iconMap[rule.id],
                     onToggle = { enabled -> onToggleRule(rule.id, enabled) },
                     onEdit = { editingRule = rule }
+                )
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                    modifier = Modifier.padding(top = 6.dp)
                 )
             }
         }
@@ -240,83 +294,107 @@ fun AppsScreen(
 }
 
 @Composable
-private fun MerchantRuleCard(
-    rule: MerchantRule,
-    isInstalled: Boolean,
-    iconBitmap: Bitmap?,
-    onToggle: (Boolean) -> Unit,
-    onEdit: () -> Unit
+fun SoftSearchBar(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier
 ) {
-    CleanCard(
-        modifier = Modifier.fillMaxWidth(),
-        cornerRadius = 16.dp,
-        onClick = onEdit
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            MerchantLogo(
-                merchantId = rule.id,
-                displayName = rule.displayName,
-                iconBitmap = iconBitmap,
-                size = 44.dp,
-                cornerRadius = 12.dp
+            Icon(
+                imageVector = Icons.Default.Search,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp)
             )
-
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
+            Box(modifier = Modifier.weight(1f)) {
+                if (value.isEmpty()) {
                     Text(
-                        text = rule.displayName,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        text = placeholder,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    if (isInstalled) {
-                        Surface(
-                            shape = RoundedCornerShape(6.dp),
-                            color = GreenSuccess.copy(alpha = 0.12f)
-                        ) {
-                            Text(
-                                text = "Terpasang",
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = GreenSuccess,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                    }
                 }
-
-                Text(
-                    text = if (rule.isCustom) {
-                        rule.packageNames.firstOrNull().orEmpty()
-                    } else {
-                        "${rule.category.label} • ${rule.filterMode.label}"
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                BasicTextField(
+                    value = value,
+                    onValueChange = onValueChange,
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(
+                        color = MaterialTheme.colorScheme.onSurface
+                    ),
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
-
-            CleanSwitch(
-                checked = rule.enabled,
-                onCheckedChange = onToggle
-            )
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MerchantRuleRow(
+    rule: MerchantRule,
+    isInstalled: Boolean,
+    iconBitmap: Bitmap?,
+    onToggle: (Boolean) -> Unit,
+    onEdit: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .clickable { onEdit() }
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        MerchantLogo(
+            merchantId = rule.id,
+            displayName = rule.displayName,
+            iconBitmap = iconBitmap,
+            size = 44.dp,
+            cornerRadius = 999.dp
+        )
+
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = rule.displayName,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            val statusWord = if (isInstalled) "Terpasang" else "Belum terpasang"
+            Text(
+                text = if (rule.isCustom) {
+                    "${rule.packageNames.firstOrNull().orEmpty()} • $statusWord"
+                } else {
+                    "${rule.category.label} • $statusWord"
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+
+        CleanSwitch(
+            checked = rule.enabled,
+            onCheckedChange = onToggle
+        )
+    }
+}
+
 @Composable
 private fun InstalledAppPickerSheet(
     alreadyMonitoredPackages: Set<String>,
@@ -341,7 +419,7 @@ private fun InstalledAppPickerSheet(
         }
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    CleanBottomSheet(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -354,14 +432,10 @@ private fun InstalledAppPickerSheet(
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
-            OutlinedTextField(
+            SoftSearchBar(
                 value = query,
                 onValueChange = { query = it },
-                placeholder = { Text("Cari nama aplikasi atau package...") },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                singleLine = true,
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.fillMaxWidth()
+                placeholder = "Cari nama aplikasi atau package..."
             )
 
             if (loading) {
@@ -378,7 +452,9 @@ private fun InstalledAppPickerSheet(
                     icon = Icons.Outlined.SearchOff,
                     title = "Aplikasi Tidak Ditemukan",
                     subtitle = "Tidak ada aplikasi yang cocok dengan pencarian '$query'.",
-                    modifier = Modifier.fillMaxWidth().height(260.dp)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(260.dp)
                 )
             } else {
                 LazyColumn(
@@ -391,8 +467,7 @@ private fun InstalledAppPickerSheet(
                         val isMonitored = app.packageName in alreadyMonitoredPackages
                         CleanCard(
                             onClick = { onSelectApp(app) },
-                            cornerRadius = 14.dp,
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                            cornerRadius = 14.dp
                         ) {
                             Row(
                                 modifier = Modifier
@@ -407,7 +482,7 @@ private fun InstalledAppPickerSheet(
                                         contentDescription = app.appName,
                                         modifier = Modifier
                                             .size(36.dp)
-                                            .clip(RoundedCornerShape(8.dp))
+                                            .clip(CircleShape)
                                     )
                                 }
                                 Column(modifier = Modifier.weight(1f)) {
@@ -457,123 +532,23 @@ private fun MerchantRuleEditorDialog(
         filterMode = filterMode
     )
 
-    AlertDialog(
+    CleanDialog(
         onDismissRequest = onDismiss,
-        title = {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("Atur ${rule.displayName}", modifier = Modifier.weight(1f))
-                if (onDeleteCustom != null) {
-                    IconButton(onClick = onDeleteCustom) {
-                        Icon(Icons.Default.Delete, contentDescription = "Hapus", tint = MaterialTheme.colorScheme.error)
-                    }
-                }
-            }
-        },
-        text = {
-            LazyColumn(
-                modifier = Modifier.height(420.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                item {
-                    OutlinedTextField(
-                        value = displayName,
-                        onValueChange = { displayName = it },
-                        label = { Text("Nama Merchant di Suara") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-                item {
-                    OutlinedTextField(
-                        value = packagesText,
-                        onValueChange = { packagesText = it },
-                        label = { Text("Package Name (pisah koma)") },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-                item {
-                    Text("Mode Filter Notifikasi", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                    FilterMode.entries.forEach { modeOption ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            RadioButton(
-                                selected = filterMode == modeOption,
-                                onClick = { filterMode = modeOption }
-                            )
-                            Column {
-                                Text(modeOption.label, style = MaterialTheme.typography.bodyMedium)
-                                Text(
-                                    modeOption.description,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    }
-                }
-                item {
-                    OutlinedTextField(
-                        value = positiveText,
-                        onValueChange = { positiveText = it },
-                        label = { Text("Kata Kunci Masuk (pisah koma)") },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-                item {
-                    OutlinedTextField(
-                        value = negativeText,
-                        onValueChange = { negativeText = it },
-                        label = { Text("Kata Kunci Diabaikan (pisah koma)") },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-                item {
-                    OutlinedTextField(
-                        value = sampleNotif,
-                        onValueChange = { sampleNotif = it },
-                        label = { Text("Uji Teks Notifikasi") },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    OutlinedButton(
-                        onClick = {
-                            val candidate = buildCandidate().copy(enabled = true)
-                            val pkg = candidate.packageNames.firstOrNull() ?: "com.test.app"
-                            testResultText = when (val res = parser.previewParse(
-                                packageName = pkg,
-                                title = candidate.displayName,
-                                text = sampleNotif,
-                                rules = listOf(candidate)
-                            )) {
-                                is ParseResult.Matched -> "COCOK: ${res.event.merchantName} • ${res.event.formattedAmount}"
-                                is ParseResult.Ignored -> "DIABAIKAN: ${res.reason}"
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("Uji Parser")
-                    }
-                    testResultText?.let { msg ->
-                        Text(
-                            text = msg,
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = if (msg.startsWith("COCOK")) GreenSuccess else MaterialTheme.colorScheme.error,
-                            modifier = Modifier.padding(top = 4.dp)
-                        )
-                    }
+        title = "Atur ${rule.displayName}",
+        icon = Icons.Default.Tune,
+        headerAction = onDeleteCustom?.let { deleteFn ->
+            {
+                IconButton(onClick = deleteFn) {
+                    Icon(Icons.Default.Delete, contentDescription = "Hapus", tint = MaterialTheme.colorScheme.error)
                 }
             }
         },
         confirmButton = {
-            Button(onClick = { onSave(buildCandidate()) }) {
-                Text("Simpan")
+            Button(
+                shape = RoundedCornerShape(12.dp),
+                onClick = { onSave(buildCandidate()) }
+            ) {
+                Text("Simpan", fontWeight = FontWeight.SemiBold)
             }
         },
         dismissButton = {
@@ -581,5 +556,106 @@ private fun MerchantRuleEditorDialog(
                 Text("Batal")
             }
         }
-    )
+    ) {
+        LazyColumn(
+            modifier = Modifier.height(380.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            item {
+                CleanTextField(
+                    value = displayName,
+                    onValueChange = { displayName = it },
+                    label = "Nama Merchant di Suara",
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+            item {
+                CleanTextField(
+                    value = packagesText,
+                    onValueChange = { packagesText = it },
+                    label = "Package Name (pisah koma)",
+                    singleLine = false,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+            item {
+                Text("Mode Filter Notifikasi", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                FilterMode.entries.forEach { modeOption ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        RadioButton(
+                            selected = filterMode == modeOption,
+                            onClick = { filterMode = modeOption }
+                        )
+                        Column {
+                            Text(modeOption.label, style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                modeOption.description,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+            item {
+                CleanTextField(
+                    value = positiveText,
+                    onValueChange = { positiveText = it },
+                    label = "Kata Kunci Masuk (pisah koma)",
+                    singleLine = false,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+            item {
+                CleanTextField(
+                    value = negativeText,
+                    onValueChange = { negativeText = it },
+                    label = "Kata Kunci Diabaikan (pisah koma)",
+                    singleLine = false,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+            item {
+                CleanTextField(
+                    value = sampleNotif,
+                    onValueChange = { sampleNotif = it },
+                    label = "Uji Teks Notifikasi",
+                    singleLine = false,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(6.dp))
+                OutlinedButton(
+                    shape = RoundedCornerShape(12.dp),
+                    onClick = {
+                        val candidate = buildCandidate().copy(enabled = true)
+                        val pkg = candidate.packageNames.firstOrNull() ?: "com.test.app"
+                        testResultText = when (val res = parser.previewParse(
+                            packageName = pkg,
+                            title = candidate.displayName,
+                            text = sampleNotif,
+                            rules = listOf(candidate)
+                        )) {
+                            is ParseResult.Matched -> "COCOK: ${res.event.merchantName} • ${res.event.formattedAmount}"
+                            is ParseResult.Ignored -> "DIABAIKAN: ${res.reason}"
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Uji Parser")
+                }
+                testResultText?.let { msg ->
+                    Text(
+                        text = msg,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (msg.startsWith("COCOK")) GreenSuccess else MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                }
+            }
+        }
+    }
 }
