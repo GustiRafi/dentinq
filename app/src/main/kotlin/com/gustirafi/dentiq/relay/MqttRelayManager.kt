@@ -1,0 +1,460 @@
+package com.gustirafi.dentiq.relay
+
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
+import android.util.Log
+import com.gustirafi.dentiq.audio.PaymentAnnouncer
+import com.gustirafi.dentiq.data.AppPreferencesRepository
+import com.gustirafi.dentiq.data.DeliveryStatus
+import com.gustirafi.dentiq.data.PaymentEvent
+import com.gustirafi.dentiq.data.RelayConfig
+import com.gustirafi.dentiq.data.RelayConnectionState
+import com.gustirafi.dentiq.data.TransactionHistoryStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import org.eclipse.paho.client.mqttv3.IMqttActionListener
+import org.eclipse.paho.client.mqttv3.IMqttDeliveryToken
+import org.eclipse.paho.client.mqttv3.IMqttToken
+import org.eclipse.paho.client.mqttv3.MqttAsyncClient
+import org.eclipse.paho.client.mqttv3.MqttCallbackExtended
+import org.eclipse.paho.client.mqttv3.MqttConnectOptions
+import org.eclipse.paho.client.mqttv3.MqttMessage
+import org.eclipse.paho.client.mqttv3.persist.MemoryPersistence
+import org.json.JSONObject
+import java.nio.charset.StandardCharsets
+import java.util.UUID
+
+class MqttRelayManager(
+    context: Context,
+    private val prefsRepo: AppPreferencesRepository,
+    private val historyStore: TransactionHistoryStore,
+    private val announcer: PaymentAnnouncer
+) {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val connectMutex = Mutex()
+    private val connectivityManager =
+        context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+
+    private val _connectionState =
+        MutableStateFlow<RelayConnectionState>(RelayConnectionState.Disconnected)
+    val connectionState: StateFlow<RelayConnectionState> = _connectionState.asStateFlow()
+
+    private val _connectedSpeakers = MutableStateFlow<Map<String, String>>(emptyMap())
+    val connectedSpeakers: StateFlow<Map<String, String>> = _connectedSpeakers.asStateFlow()
+
+    private var client: MqttAsyncClient? = null
+    private var activeConfig: RelayConfig? = null
+    private var activeClientId: String? = null
+    private var shouldSubscribe: Boolean = false
+    private var isDesiredConnected: Boolean = false
+    private val pendingOutbound = ArrayDeque<PaymentEvent>()
+    private val recentInboundIds = LinkedHashMap<String, Long>()
+    private var networkCallbackRegistered = false
+
+    private val networkCallback = object : ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(network: Network) {
+            if (isDesiredConnected && _connectionState.value !is RelayConnectionState.Connected) {
+                scope.launch {
+                    delay(500)
+                    connectInternal(shouldSubscribe, forceReconnect = false)
+                }
+            }
+        }
+    }
+
+    fun start(subscribeToPayments: Boolean) {
+        shouldSubscribe = subscribeToPayments
+        isDesiredConnected = true
+        registerNetworkCallback()
+        scope.launch {
+            connectInternal(subscribeToPayments, forceReconnect = false)
+        }
+    }
+
+    fun restartIfRunning(subscribeToPayments: Boolean) {
+        shouldSubscribe = subscribeToPayments
+        isDesiredConnected = true
+        registerNetworkCallback()
+        scope.launch {
+            disconnectInternal(clearDesired = false)
+            connectInternal(subscribeToPayments, forceReconnect = true)
+        }
+    }
+
+    fun stop() {
+        isDesiredConnected = false
+        unregisterNetworkCallback()
+        scope.launch {
+            disconnectInternal(clearDesired = true)
+        }
+    }
+
+    fun publishPayment(event: PaymentEvent) {
+        scope.launch {
+            val config = prefsRepo.relayConfig.value
+            if (!config.isPaired) {
+                historyStore.updateDeliveryStatus(event.eventId, DeliveryStatus.FAILED)
+                return@launch
+            }
+
+            if (_connectionState.value !is RelayConnectionState.Connected) {
+                enqueueOutbound(event)
+                connectInternal(subscribeToPayments = false, forceReconnect = false)
+                return@launch
+            }
+
+            sendSingleEvent(event, config)
+        }
+    }
+
+    private suspend fun connectInternal(subscribeToPayments: Boolean, forceReconnect: Boolean) {
+        connectMutex.withLock {
+            val config = prefsRepo.relayConfig.value
+            if (!config.isPaired) {
+                _connectionState.value = RelayConnectionState.Disconnected
+                return@withLock
+            }
+
+            val currentClient = client
+            if (!forceReconnect && currentClient != null && currentClient.isConnected && activeConfig == config) {
+                _connectionState.value = RelayConnectionState.Connected
+                if (subscribeToPayments) {
+                    subscribeTopic(currentClient, paymentTopic(config))
+                    publishSpeakerPresence(currentClient, config, activeClientId, online = true)
+                } else {
+                    subscribeTopic(currentClient, presenceWildcardTopic(config))
+                }
+                flushPendingOutbound(config)
+                return@withLock
+            }
+
+            cleanupClientOnly(publishOfflinePresence = true)
+            _connectedSpeakers.value = emptyMap()
+            _connectionState.value = RelayConnectionState.Connecting
+
+            val uri = config.brokerUri()
+            val rolePrefix = if (subscribeToPayments) "spk" else "lst"
+            val clientId = "paysound_${rolePrefix}_${UUID.randomUUID().toString().take(10)}"
+
+            try {
+                val newClient = MqttAsyncClient(uri, clientId, MemoryPersistence())
+                newClient.setCallback(object : MqttCallbackExtended {
+                    override fun connectComplete(reconnect: Boolean, serverURI: String?) {
+                        if (client !== newClient) return
+                        Log.d(TAG, "MQTT connected (reconnect=$reconnect) to $serverURI")
+                        _connectionState.value = RelayConnectionState.Connected
+                        if (shouldSubscribe) {
+                            subscribeTopic(newClient, paymentTopic(config))
+                            publishSpeakerPresence(newClient, config, clientId, online = true)
+                        } else {
+                            _connectedSpeakers.value = emptyMap()
+                            subscribeTopic(newClient, presenceWildcardTopic(config))
+                        }
+                        scope.launch { flushPendingOutbound(config) }
+                    }
+
+                    override fun connectionLost(cause: Throwable?) {
+                        if (client !== newClient) return
+                        Log.w(TAG, "MQTT connection lost", cause)
+                        _connectedSpeakers.value = emptyMap()
+                        if (isDesiredConnected) {
+                            _connectionState.value = RelayConnectionState.Connecting
+                        } else {
+                            _connectionState.value = RelayConnectionState.Disconnected
+                        }
+                    }
+
+                    override fun messageArrived(topic: String?, message: MqttMessage?) {
+                        if (client !== newClient || topic == null || message == null) return
+                        val prefix = presencePrefix(config)
+                        if (topic.startsWith(prefix)) {
+                            val speakerId = topic.removePrefix(prefix)
+                            handlePresenceMessage(speakerId, message.payload, config)
+                        } else if (shouldSubscribe && topic == paymentTopic(config)) {
+                            handleIncomingMessage(message.payload, config)
+                        }
+                    }
+
+                    override fun deliveryComplete(token: IMqttDeliveryToken?) {}
+                })
+
+                val options = MqttConnectOptions().apply {
+                    isCleanSession = true
+                    isAutomaticReconnect = true
+                    connectionTimeout = 15
+                    keepAliveInterval = 30
+                    if (subscribeToPayments) {
+                        // LWT clears speaker's retained presence if speaker drops offline unexpectedly
+                        setWill(presenceTopic(config, clientId), ByteArray(0), 1, true)
+                    }
+                    if (config.useCustomBroker && config.username.isNotBlank()) {
+                        userName = config.username
+                        password = config.password.toCharArray()
+                    }
+                }
+
+                client = newClient
+                activeConfig = config
+                activeClientId = clientId
+
+                newClient.connect(options, null, object : IMqttActionListener {
+                    override fun onSuccess(asyncActionToken: IMqttToken?) {
+                        if (client !== newClient) return
+                        _connectionState.value = RelayConnectionState.Connected
+                    }
+
+                    override fun onFailure(asyncActionToken: IMqttToken?, exception: Throwable?) {
+                        if (client !== newClient) return
+                        val msg = formatConnectError(exception)
+                        Log.e(TAG, "MQTT connect failed: $msg", exception)
+                        _connectionState.value = RelayConnectionState.Error(msg)
+                    }
+                })
+            } catch (t: Throwable) {
+                val msg = formatConnectError(t)
+                Log.e(TAG, "MQTT setup exception", t)
+                _connectionState.value = RelayConnectionState.Error(msg)
+            }
+        }
+    }
+
+    private fun formatConnectError(t: Throwable?): String {
+        val root = generateSequence(t) { it.cause }.lastOrNull() ?: t
+        return when (root) {
+            is java.net.UnknownHostException ->
+                "Tidak dapat menghubungi ${root.message ?: "server"}. Periksa koneksi internet."
+            is java.net.SocketTimeoutException ->
+                "Koneksi timeout. Periksa jaringan internet lalu coba lagi."
+            is java.net.ConnectException ->
+                "Koneksi ditolak oleh broker. Periksa jaringan atau konfigurasi broker."
+            is javax.net.ssl.SSLException ->
+                "Gagal handshake TLS/SSL dengan broker."
+            else -> {
+                val raw = root?.localizedMessage?.takeIf {
+                    it.isNotBlank() && !it.equals("MqttException", ignoreCase = true)
+                }
+                raw ?: t?.message?.takeIf {
+                    it.isNotBlank() && !it.equals("MqttException", ignoreCase = true)
+                } ?: "Gagal terhubung ke relay. Periksa internet lalu coba lagi."
+            }
+        }
+    }
+
+    private fun subscribeTopic(mqttClient: MqttAsyncClient, topic: String) {
+        runCatching {
+            mqttClient.subscribe(topic, 1, null, object : IMqttActionListener {
+                override fun onSuccess(asyncActionToken: IMqttToken?) {
+                    Log.d(TAG, "Subscribed to $topic")
+                }
+
+                override fun onFailure(asyncActionToken: IMqttToken?, exception: Throwable?) {
+                    Log.e(TAG, "Subscribe failed on $topic", exception)
+                }
+            })
+        }
+    }
+
+    private fun publishSpeakerPresence(
+        mqttClient: MqttAsyncClient,
+        config: RelayConfig,
+        speakerClientId: String?,
+        online: Boolean
+    ) {
+        if (speakerClientId.isNullOrBlank()) return
+        runCatching {
+            val payload = if (online) {
+                val plain = JSONObject().apply {
+                    put("deviceName", config.deviceName)
+                    put("ts", System.currentTimeMillis())
+                }.toString()
+                PayloadCrypto.encrypt(
+                    plainJson = plain,
+                    roomId = config.roomId,
+                    pin = config.pin,
+                    purpose = PayloadCrypto.PURPOSE_PRESENCE
+                ).toByteArray(StandardCharsets.UTF_8)
+            } else {
+                ByteArray(0)
+            }
+            val msg = MqttMessage(payload).apply {
+                qos = 1
+                isRetained = true
+            }
+            mqttClient.publish(presenceTopic(config, speakerClientId), msg)
+        }
+    }
+
+    private fun handlePresenceMessage(speakerId: String, payloadBytes: ByteArray, config: RelayConfig) {
+        if (speakerId.isBlank()) return
+        val updated = _connectedSpeakers.value.toMutableMap()
+        if (payloadBytes.isEmpty()) {
+            updated.remove(speakerId)
+            _connectedSpeakers.value = updated
+            return
+        }
+        val name = runCatching {
+            val decrypted = PayloadCrypto.decrypt(
+                envelopeJson = String(payloadBytes, StandardCharsets.UTF_8),
+                roomId = config.roomId,
+                pin = config.pin,
+                purpose = PayloadCrypto.PURPOSE_PRESENCE
+            )
+            JSONObject(decrypted)
+                .optString("deviceName", "Speaker")
+                .ifBlank { "Speaker" }
+        }.getOrNull() ?: return // Reject unauthenticated or forged presence payloads
+        updated[speakerId] = name
+        _connectedSpeakers.value = updated
+    }
+
+    private fun handleIncomingMessage(payloadBytes: ByteArray, config: RelayConfig) {
+        runCatching {
+            val envelope = String(payloadBytes, StandardCharsets.UTF_8)
+            val decrypted = PayloadCrypto.decrypt(envelope, config.roomId, config.pin)
+            val event = PaymentEvent.fromJson(JSONObject(decrypted))
+
+            val now = System.currentTimeMillis()
+            if (now - event.timestamp > MAX_MESSAGE_AGE_MS) {
+                Log.w(TAG, "Ignoring stale payment event ${event.eventId}")
+                return
+            }
+
+            synchronized(recentInboundIds) {
+                val it = recentInboundIds.entries.iterator()
+                while (it.hasNext()) {
+                    if (now - it.next().value > MAX_MESSAGE_AGE_MS) it.remove()
+                }
+                if (recentInboundIds.containsKey(event.eventId)) {
+                    return
+                }
+                recentInboundIds[event.eventId] = now
+            }
+
+            val remoteEvent = event.copy(deliveryStatus = DeliveryStatus.RECEIVED_REMOTE)
+            if (!remoteEvent.isSimulation) {
+                historyStore.add(remoteEvent)
+            }
+            announcer.enqueuePayment(remoteEvent)
+        }.onFailure { err ->
+            Log.w(TAG, "Failed to process incoming relay payload: ${err.message}")
+        }
+    }
+
+    private fun sendSingleEvent(event: PaymentEvent, config: RelayConfig) {
+        val mqttClient = client
+        if (mqttClient == null || !mqttClient.isConnected) {
+            enqueueOutbound(event)
+            return
+        }
+
+        runCatching {
+            val payloadJson = event.toJson().toString()
+            val encrypted = PayloadCrypto.encrypt(payloadJson, config.roomId, config.pin)
+            val message = MqttMessage(encrypted.toByteArray(StandardCharsets.UTF_8)).apply {
+                qos = 1
+                isRetained = false
+            }
+            mqttClient.publish(paymentTopic(config), message, null, object : IMqttActionListener {
+                override fun onSuccess(asyncActionToken: IMqttToken?) {
+                    historyStore.updateDeliveryStatus(event.eventId, DeliveryStatus.SENT)
+                }
+
+                override fun onFailure(asyncActionToken: IMqttToken?, exception: Throwable?) {
+                    historyStore.updateDeliveryStatus(event.eventId, DeliveryStatus.FAILED)
+                }
+            })
+        }.onFailure {
+            historyStore.updateDeliveryStatus(event.eventId, DeliveryStatus.FAILED)
+        }
+    }
+
+    private fun enqueueOutbound(event: PaymentEvent) {
+        synchronized(pendingOutbound) {
+            if (pendingOutbound.size >= MAX_PENDING_OUTBOUND) {
+                pendingOutbound.removeFirst()
+            }
+            pendingOutbound.addLast(event)
+        }
+    }
+
+    private fun flushPendingOutbound(config: RelayConfig) {
+        val toSend = synchronized(pendingOutbound) {
+            val list = pendingOutbound.toList()
+            pendingOutbound.clear()
+            list
+        }
+        toSend.forEach { sendSingleEvent(it, config) }
+    }
+
+    private suspend fun disconnectInternal(clearDesired: Boolean) = connectMutex.withLock {
+        if (clearDesired) isDesiredConnected = false
+        cleanupClientOnly(publishOfflinePresence = true)
+        _connectedSpeakers.value = emptyMap()
+        _connectionState.value = RelayConnectionState.Disconnected
+    }
+
+    private fun cleanupClientOnly(publishOfflinePresence: Boolean) {
+        val old = client
+        val oldConfig = activeConfig
+        val oldClientId = activeClientId
+        client = null
+        activeConfig = null
+        activeClientId = null
+        if (old != null) {
+            if (publishOfflinePresence && shouldSubscribe && old.isConnected && oldConfig != null) {
+                publishSpeakerPresence(old, oldConfig, oldClientId, online = false)
+            }
+            runCatching { old.disconnectForcibly(300, 300) }
+            runCatching { old.close(true) }
+        }
+    }
+
+    private fun registerNetworkCallback() {
+        if (networkCallbackRegistered) return
+        val req = NetworkRequest.Builder()
+            .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+            .build()
+        runCatching {
+            connectivityManager.registerNetworkCallback(req, networkCallback)
+            networkCallbackRegistered = true
+        }
+    }
+
+    private fun unregisterNetworkCallback() {
+        if (!networkCallbackRegistered) return
+        runCatching {
+            connectivityManager.unregisterNetworkCallback(networkCallback)
+        }
+        networkCallbackRegistered = false
+    }
+
+    companion object {
+        private const val TAG = "MqttRelayManager"
+        private const val MAX_MESSAGE_AGE_MS = 10 * 60 * 1000L
+        private const val MAX_PENDING_OUTBOUND = 20
+
+        fun paymentTopic(config: RelayConfig): String {
+            val token = PayloadCrypto.deriveTopicToken(config.roomId, config.pin)
+            return "paysound/v2/$token/payments"
+        }
+
+        fun presencePrefix(config: RelayConfig): String {
+            val token = PayloadCrypto.deriveTopicToken(config.roomId, config.pin)
+            return "paysound/v2/$token/presence/"
+        }
+
+        fun presenceWildcardTopic(config: RelayConfig): String = "${presencePrefix(config)}+"
+        fun presenceTopic(config: RelayConfig, clientId: String): String = "${presencePrefix(config)}$clientId"
+    }
+}

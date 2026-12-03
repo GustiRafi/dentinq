@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "com.gustirafi.gopaysoundlistener"
+    namespace = "com.gustirafi.dentiq"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.gustirafi.gopaysoundlistener"
+        applicationId = "com.gustirafi.dentiq"
         minSdk = 26
         targetSdk = 35
         versionCode = 2

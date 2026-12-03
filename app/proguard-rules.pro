@@ -7,13 +7,13 @@
 -dontwarn com.google.zxing.**
 
 # Keep app entry points and Android components
--keep class com.gustirafi.gopaysoundlistener.PaySoundApplication { *; }
--keep class com.gustirafi.gopaysoundlistener.MainActivity { *; }
--keep class com.gustirafi.gopaysoundlistener.PaymentNotificationListener { *; }
--keep class com.gustirafi.gopaysoundlistener.service.SpeakerRelayService { *; }
+-keep class com.gustirafi.dentiq.PaySoundApplication { *; }
+-keep class com.gustirafi.dentiq.MainActivity { *; }
+-keep class com.gustirafi.dentiq.PaymentNotificationListener { *; }
+-keep class com.gustirafi.dentiq.service.SpeakerRelayService { *; }
 
 # Keep enum values() / valueOf() used in serialization
--keepclassmembers enum com.gustirafi.gopaysoundlistener.data.** {
+-keepclassmembers enum com.gustirafi.dentiq.data.** {
     public static **[] values();
     public static ** valueOf(java.lang.String);
 }

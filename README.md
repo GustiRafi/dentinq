@@ -50,7 +50,7 @@ flowchart LR
 
 ## Merchant Bawaan
 
-Semua merchant di bawah ini tersedia di [MerchantCatalog.kt](app/src/main/kotlin/com/gustirafi/gopaysoundlistener/parser/MerchantCatalog.kt) dan dalam status **nonaktif secara default** saat install baru:
+Semua merchant di bawah ini tersedia di [MerchantCatalog.kt](app/src/main/kotlin/com/gustirafi/dentiq/parser/MerchantCatalog.kt) dan dalam status **nonaktif secara default** saat install baru:
 
 | Kategori | Merchant | Package Utama |
 | :--- | :--- | :--- |
@@ -75,7 +75,7 @@ Semua merchant di bawah ini tersedia di [MerchantCatalog.kt](app/src/main/kotlin
 
 ## Keamanan & Privasi
 
-- **Enkripsi End-to-End (Relay 2 HP)**: Payload transaksi dienkripsi menggunakan **AES-256-GCM** (`AES/GCM/NoPadding`, IV acak 12-byte, tag 128-bit) dengan kunci yang diturunkan via **SHA-256** dari kombinasi `Room ID` + `PIN` ([PayloadCrypto.kt](app/src/main/kotlin/com/gustirafi/gopaysoundlistener/relay/PayloadCrypto.kt)).
+- **Enkripsi End-to-End (Relay 2 HP)**: Payload transaksi dienkripsi menggunakan **AES-256-GCM** (`AES/GCM/NoPadding`, IV acak 12-byte, tag 128-bit) dengan kunci yang diturunkan via **SHA-256** dari kombinasi `Room ID` + `PIN` ([PayloadCrypto.kt](app/src/main/kotlin/com/gustirafi/dentiq/relay/PayloadCrypto.kt)).
 - **Transport TLS**: Koneksi MQTT default menggunakan `ssl://broker.emqx.io:8883` (TLS) dan mendukung konfigurasi **Broker MQTT Kustom** (host, port, TLS, username, password).
 - **Penyimpanan Lokal**: Preferensi dan riwayat disimpan lokal di perangkat (`android:allowBackup="false"` di `AndroidManifest.xml`).
 
@@ -99,7 +99,7 @@ Semua merchant di bawah ini tersedia di [MerchantCatalog.kt](app/src/main/kotlin
 app/src/
 ├── main/
 │   ├── AndroidManifest.xml
-│   ├── kotlin/com/gustirafi/gopaysoundlistener/
+│   ├── kotlin/com/gustirafi/dentiq/
 │   │   ├── MainActivity.kt                     # Entry point, bottom bar, theme & language wrapper
 │   │   ├── PaySoundApplication.kt              # Singleton dependencies & mode/service observer
 │   │   ├── PaymentNotificationListener.kt      # NotificationListenerService
@@ -138,7 +138,7 @@ app/src/
 │       ├── values/strings.xml                  # Resource bahasa default (English)
 │       ├── values-in/strings.xml               # Resource Bahasa Indonesia
 │       └── values/themes.xml                   # AppCompat DayNight NoActionBar theme
-└── test/kotlin/com/gustirafi/gopaysoundlistener/
+└── test/kotlin/com/gustirafi/dentiq/
     ├── audio/IndonesianNumberFormatterTest.kt  # Unit test pelafalan angka & template
     ├── parser/PaymentNotificationParserTest.kt # Unit test parsing, filter, dedup, & default rules
     └── relay/PayloadCryptoTest.kt              # Unit test enkripsi & dekripsi AES-256-GCM
@@ -167,7 +167,7 @@ Output APK berada di `app/build/outputs/apk/debug/app-debug.apk`.
 ### 3. Install & Jalankan di Emulator / Perangkat
 ```bash
 adb install -r app/build/outputs/apk/debug/app-debug.apk
-adb shell am start -n com.gustirafi.gopaysoundlistener/.MainActivity
+adb shell am start -n com.gustirafi.dentiq/.MainActivity
 ```
 
 ---
