@@ -56,8 +56,11 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gustirafi.dentiq.R
@@ -381,16 +384,27 @@ private fun MerchantRuleRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+            val extraColors = LocalPaySoundExtraColors.current
             val statusWord = if (isInstalled) {
                 stringResource(R.string.apps_status_installed)
             } else {
                 stringResource(R.string.apps_status_not_installed)
             }
+            val prefixText = if (rule.isCustom) {
+                rule.packageNames.firstOrNull().orEmpty()
+            } else {
+                rule.category.localizedLabel()
+            }
             Text(
-                text = if (rule.isCustom) {
-                    "${rule.packageNames.firstOrNull().orEmpty()} • $statusWord"
-                } else {
-                    "${rule.category.localizedLabel()} • $statusWord"
+                text = buildAnnotatedString {
+                    append("$prefixText • ")
+                    if (isInstalled) {
+                        append(statusWord)
+                    } else {
+                        withStyle(SpanStyle(color = extraColors.errorColor, fontWeight = FontWeight.Medium)) {
+                            append(statusWord)
+                        }
+                    }
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
