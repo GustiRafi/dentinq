@@ -277,7 +277,7 @@
     <string name="pairing_speakers_connected_plural">%1$d Speaker Terhubung</string>
     <string name="pairing_no_speakers">Belum ada speaker terhubung</string>
     <string name="pairing_new_code">Kode Baru</string>
-    <string name="pairing_reconnect">Hubungkan Ulang Relay</string>
+    <string name="pairing_reconnect">Sambung Ulang</string>
     <string name="pairing_dialog_title">Masukkan Kode Pairing</string>
     <string name="pairing_dialog_hint">Tempel kode ROOM:PIN dari HP pasangan Anda.</string>
     <string name="pairing_code_label">Kode Pairing</string>
@@ -374,4 +374,25 @@
     <string name="backup_restore_confirm_body">Backup tanggal %1$s\n• %2$d aturan merchant\n• %3$d transaksi\n\nPengaturan saat ini akan diganti dan riwayat akan digabungkan.</string>
     <string name="backup_restore_confirm_btn">Pulihkan</string>
     <string name="backup_restored_toast">Backup dipulihkan (%1$d merchant, %2$d transaksi baru)</string>
+
+    <!-- Multi-Branch Routing -->
+    <string name="settings_branches_title">Cabang &amp; Speaker Outlet</string>
+    <string name="settings_branches_empty">Pisahkan suara speaker tiap cabang dengan kode QR sendiri</string>
+    <string name="settings_branches_summary">%1$d cabang • %2$d speaker online</string>
+    <string name="branch_sheet_title">Kelola Cabang &amp; Speaker</string>
+    <string name="branch_sheet_desc">Tiap cabang punya kode sambung &amp; QR pribadi. Transaksi yang cocok kata kunci atau aplikasi cabang hanya akan bunyi di HP Speaker cabang tersebut.</string>
+    <string name="branch_empty_hint">Belum ada cabang. Ketuk \"Tambah Cabang\" untuk membuat kode speaker terpisah bagi tiap outlet.</string>
+    <string name="branch_add_btn">+ Tambah Cabang</string>
+    <string name="branch_online_speakers">%1$d Speaker Aktif (%2$s)</string>
+    <string name="branch_offline_speakers">Offline • 0 Speaker (otomatis bunyi di HP Owner)</string>
+    <string name="branch_test_sound">Tes Cabang</string>
+    <string name="branch_test_sent">Tes suara dikirim ke %1$s</string>
+    <string name="branch_editor_add_title">Tambah Cabang</string>
+    <string name="branch_editor_edit_title">Edit Cabang</string>
+    <string name="branch_name_label">Nama Cabang / Outlet</string>
+    <string name="branch_name_placeholder">cth. Cabang Sudirman</string>
+    <string name="branch_keywords_label">Kata Kunci Penanda di Notifikasi (pisah koma)</string>
+    <string name="branch_keywords_placeholder">cth. Sudirman, Outlet 1</string>
+    <string name="branch_apps_label">Aplikasi Pembayaran Khusus (Opsional)</string>
+    <string name="branch_routing_none">Belum ada kata kunci / aplikasi dipilih</string>
 </resources>

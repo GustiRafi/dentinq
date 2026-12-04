@@ -277,7 +277,7 @@
     <string name="pairing_speakers_connected_plural">%1$d Speakers Connected</string>
     <string name="pairing_no_speakers">No speakers connected yet</string>
     <string name="pairing_new_code">New Code</string>
-    <string name="pairing_reconnect">Reconnect Relay</string>
+    <string name="pairing_reconnect">Reconnect</string>
     <string name="pairing_dialog_title">Enter Pairing Code</string>
     <string name="pairing_dialog_hint">Paste the ROOM:PIN code from your paired phone.</string>
     <string name="pairing_code_label">Pairing Code</string>
@@ -374,4 +374,25 @@
     <string name="backup_restore_confirm_body">Backup from %1$s\n• %2$d merchant rules\n• %3$d transactions\n\nCurrent settings will be replaced and history will be merged.</string>
     <string name="backup_restore_confirm_btn">Restore</string>
     <string name="backup_restored_toast">Backup restored (%1$d merchants, %2$d new transactions)</string>
+
+    <!-- Multi-Branch Routing -->
+    <string name="settings_branches_title">Branches &amp; Speakers</string>
+    <string name="settings_branches_empty">Separate speakers per outlet with unique QR codes</string>
+    <string name="settings_branches_summary">%1$d branches • %2$d speakers online</string>
+    <string name="branch_sheet_title">Branches &amp; Outlet Speakers</string>
+    <string name="branch_sheet_desc">Each branch gets its own private pairing code &amp; QR. Payments matching a branch\'s keywords or apps only ring on that branch\'s speaker.</string>
+    <string name="branch_empty_hint">No branches yet. Tap \"Add Branch\" to create a separate speaker code for each outlet.</string>
+    <string name="branch_add_btn">+ Add Branch</string>
+    <string name="branch_online_speakers">%1$d Speaker Online (%2$s)</string>
+    <string name="branch_offline_speakers">Offline • 0 Speakers (auto-fallback to owner phone)</string>
+    <string name="branch_test_sound">Test Branch</string>
+    <string name="branch_test_sent">Test sent to %1$s</string>
+    <string name="branch_editor_add_title">Add Branch</string>
+    <string name="branch_editor_edit_title">Edit Branch</string>
+    <string name="branch_name_label">Branch / Outlet Name</string>
+    <string name="branch_name_placeholder">e.g. Sudirman Outlet</string>
+    <string name="branch_keywords_label">Outlet Keywords in Notification (comma-separated)</string>
+    <string name="branch_keywords_placeholder">e.g. Sudirman, Outlet 1</string>
+    <string name="branch_apps_label">Dedicated Payment Apps (Optional)</string>
+    <string name="branch_routing_none">No keyword/app rule set yet</string>
 </resources>

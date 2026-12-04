@@ -45,6 +45,7 @@ import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.SettingsBackupRestore
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material.icons.outlined.RecordVoiceOver
@@ -136,7 +137,15 @@ fun SettingsScreen(
     historyCount: Int,
     onCreateBackupBytes: () -> ByteArray,
     onParseBackupBytes: (ByteArray) -> Result<com.gustirafi.dentiq.data.BackupPayload>,
-    onApplyBackup: (com.gustirafi.dentiq.data.BackupPayload) -> com.gustirafi.dentiq.data.RestoreResult
+    onApplyBackup: (com.gustirafi.dentiq.data.BackupPayload) -> com.gustirafi.dentiq.data.RestoreResult,
+    branches: List<com.gustirafi.dentiq.data.BranchChannel>,
+    branchSpeakers: Map<String, Map<String, String>>,
+    merchantRules: List<com.gustirafi.dentiq.data.MerchantRule>,
+    onAddBranch: (name: String, keywords: List<String>, merchantRuleIds: List<String>) -> Unit,
+    onUpdateBranch: (com.gustirafi.dentiq.data.BranchChannel) -> Unit,
+    onRegenerateBranchCode: (String) -> Unit,
+    onRemoveBranch: (String) -> Unit,
+    onTestBranchSound: (com.gustirafi.dentiq.data.BranchChannel) -> Unit
 ) {
     val context = LocalContext.current
     val isDarkActive = LocalPaySoundExtraColors.current.isDark
@@ -145,6 +154,7 @@ fun SettingsScreen(
     var showFilterSheet by remember { mutableStateOf(false) }
     var showHealthSheet by remember { mutableStateOf(false) }
     var showRelaySheet by remember { mutableStateOf(false) }
+    var showBranchesSheet by remember { mutableStateOf(false) }
     var showLanguageSheet by remember { mutableStateOf(false) }
     var showQuietHoursSheet by remember { mutableStateOf(false) }
     var showBackupSheet by remember { mutableStateOf(false) }
@@ -620,6 +630,22 @@ fun SettingsScreen(
 
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
 
+                    // Row 3b: Multi-Branch Outlets & Speakers
+                    val totalBranchSpeakers = branchSpeakers.values.sumOf { it.size }
+                    val branchesSubtitle = if (branches.isEmpty()) {
+                        stringResource(R.string.settings_branches_empty)
+                    } else {
+                        stringResource(R.string.settings_branches_summary, branches.size, totalBranchSpeakers)
+                    }
+                    SettingsNavRow(
+                        icon = Icons.Default.Storefront,
+                        title = stringResource(R.string.settings_branches_title),
+                        subtitle = branchesSubtitle,
+                        onClick = { showBranchesSheet = true }
+                    )
+
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+
                     // Row 4: Quiet Hours & Days Off
                     val dayLabels = mapOf(
                         java.util.Calendar.MONDAY to stringResource(R.string.day_short_mon),
@@ -759,6 +785,20 @@ fun SettingsScreen(
             relayConfig = relayConfig,
             onUpdateRelay = onUpdateRelay,
             onDismiss = { showRelaySheet = false }
+        )
+    }
+
+    if (showBranchesSheet) {
+        com.gustirafi.dentiq.ui.components.BranchManagementSheet(
+            branches = branches,
+            branchSpeakers = branchSpeakers,
+            merchantRules = merchantRules,
+            onAddBranch = onAddBranch,
+            onUpdateBranch = onUpdateBranch,
+            onRegenerateBranchCode = onRegenerateBranchCode,
+            onRemoveBranch = onRemoveBranch,
+            onTestBranchSound = onTestBranchSound,
+            onDismiss = { showBranchesSheet = false }
         )
     }
 

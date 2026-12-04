@@ -295,6 +295,8 @@ private fun PaySoundRootScreen(
     val events by app.historyStore.events.collectAsState()
     val connectionState by app.relayManager.connectionState.collectAsState()
     val connectedSpeakers by app.relayManager.connectedSpeakers.collectAsState()
+    val branchChannels by app.prefsRepo.branchChannels.collectAsState()
+    val branchSpeakers by app.relayManager.branchSpeakers.collectAsState()
     val ttsStatus by app.announcer.ttsStatus.collectAsState()
     val availableVoices by app.announcer.availableVoices.collectAsState()
     val playbackState by app.announcer.playbackState.collectAsState()
@@ -515,7 +517,49 @@ private fun PaySoundRootScreen(
                         com.gustirafi.dentiq.data.AppBackupManager.parseBackupBytes(bytes)
                     },
                     onApplyBackup = { payload ->
-                        com.gustirafi.dentiq.data.AppBackupManager.restoreBackup(payload, app.prefsRepo, app.historyStore)
+                        val res = com.gustirafi.dentiq.data.AppBackupManager.restoreBackup(payload, app.prefsRepo, app.historyStore)
+                        app.relayManager.refreshBranchSubscriptions()
+                        res
+                    },
+                    branches = branchChannels,
+                    branchSpeakers = branchSpeakers,
+                    merchantRules = rules,
+                    onAddBranch = { name, keywords, ruleIds ->
+                        app.prefsRepo.addBranchChannel(name, keywords, ruleIds)
+                        app.relayManager.refreshBranchSubscriptions()
+                    },
+                    onUpdateBranch = { branch ->
+                        app.prefsRepo.updateBranchChannel(branch)
+                        app.relayManager.refreshBranchSubscriptions()
+                    },
+                    onRegenerateBranchCode = { branchId ->
+                        val pair = app.prefsRepo.regenerateBranchPairing(branchId)
+                        if (pair != null) {
+                            app.relayManager.revokeBranchAndRefresh(pair.first)
+                        }
+                    },
+                    onRemoveBranch = { branchId ->
+                        val removed = app.prefsRepo.removeBranchChannel(branchId)
+                        if (removed != null) {
+                            app.relayManager.revokeBranchAndRefresh(removed)
+                        }
+                    },
+                    onTestBranchSound = { branch ->
+                        val testEvent = PaymentEvent(
+                            merchantId = "simulation",
+                            merchantName = branch.name,
+                            packageName = context.packageName,
+                            amount = 25_000L,
+                            formattedAmount = "Rp 25.000",
+                            rawTitle = branch.name,
+                            rawText = "Tes suara cabang ${branch.name}",
+                            timestamp = System.currentTimeMillis(),
+                            sourceDeviceName = relayConfig.deviceName,
+                            deliveryStatus = DeliveryStatus.PENDING,
+                            isSimulation = true,
+                            branchName = branch.name
+                        )
+                        app.relayManager.publishPaymentToBranch(testEvent, branch)
                     }
                 )
             }
