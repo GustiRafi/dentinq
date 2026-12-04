@@ -5,6 +5,7 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
+import android.os.PowerManager
 import android.util.Log
 import com.gustirafi.dentiq.audio.PaymentAnnouncer
 import com.gustirafi.dentiq.data.AppPreferencesRepository
@@ -54,6 +55,13 @@ class MqttRelayManager(
     private val connectMutex = Mutex()
     private val connectivityManager =
         context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+    private val powerManager =
+        context.getSystemService(Context.POWER_SERVICE) as PowerManager
+    private val publishWakeLock: PowerManager.WakeLock by lazy {
+        powerManager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "dentinq:RelayPublishWakeLock").apply {
+            setReferenceCounted(false)
+        }
+    }
 
     private val _connectionState =
         MutableStateFlow<RelayConnectionState>(RelayConnectionState.Disconnected)
@@ -191,47 +199,57 @@ class MqttRelayManager(
     }
 
     fun publishPaymentToBranch(event: PaymentEvent, branch: BranchChannel) {
+        runCatching { publishWakeLock.acquire(15_000L) }
         scope.launch {
-            if (!branch.isPaired) return@launch
-            val tagged = event.copy(branchName = branch.name)
-            if (_connectionState.value !is RelayConnectionState.Connected) {
-                connectInternal(subscribeToPayments = false, forceReconnect = false)
+            try {
+                if (!branch.isPaired) return@launch
+                val tagged = event.copy(branchName = branch.name)
+                if (_connectionState.value !is RelayConnectionState.Connected) {
+                    connectInternal(subscribeToPayments = false, forceReconnect = false)
+                }
+                sendEventToTarget(tagged, branch.roomId, branch.pin)
+            } finally {
+                runCatching { if (publishWakeLock.isHeld) publishWakeLock.release() }
             }
-            sendEventToTarget(tagged, branch.roomId, branch.pin)
         }
     }
 
     fun publishPayment(event: PaymentEvent) {
+        runCatching { publishWakeLock.acquire(15_000L) }
         scope.launch {
-            val config = prefsRepo.relayConfig.value
-            val matchedBranches = BranchRouter.resolveTargetBranches(event, prefsRepo.branchChannels.value)
+            try {
+                val config = prefsRepo.relayConfig.value
+                val matchedBranches = BranchRouter.resolveTargetBranches(event, prefsRepo.branchChannels.value)
 
-            if (matchedBranches.isEmpty() && !config.isPaired) {
-                historyStore.updateDeliveryStatus(event.eventId, DeliveryStatus.FAILED)
-                return@launch
-            }
+                if (matchedBranches.isEmpty() && !config.isPaired) {
+                    historyStore.updateDeliveryStatus(event.eventId, DeliveryStatus.FAILED)
+                    return@launch
+                }
 
-            if (_connectionState.value !is RelayConnectionState.Connected) {
-                enqueueOutbound(event)
-                connectInternal(subscribeToPayments = false, forceReconnect = false)
-                return@launch
-            }
+                if (_connectionState.value !is RelayConnectionState.Connected) {
+                    enqueueOutbound(event)
+                    connectInternal(subscribeToPayments = false, forceReconnect = false)
+                    return@launch
+                }
 
-            if (matchedBranches.isNotEmpty()) {
-                val tagged = event.copy(branchName = matchedBranches.joinToString(", ") { it.name })
-                var anyOnlineSpeaker = false
-                matchedBranches.forEach { branch ->
-                    if (!_branchSpeakers.value[branch.id].isNullOrEmpty()) {
-                        anyOnlineSpeaker = true
+                if (matchedBranches.isNotEmpty()) {
+                    val tagged = event.copy(branchName = matchedBranches.joinToString(", ") { it.name })
+                    var anyOnlineSpeaker = false
+                    matchedBranches.forEach { branch ->
+                        if (!_branchSpeakers.value[branch.id].isNullOrEmpty()) {
+                            anyOnlineSpeaker = true
+                        }
+                        sendEventToTarget(tagged, branch.roomId, branch.pin)
                     }
-                    sendEventToTarget(tagged, branch.roomId, branch.pin)
+                    // Automatic offline fallback: if all target branch speakers are offline, announce locally on Owner phone
+                    if (!anyOnlineSpeaker && !config.playLocalSoundInListenerMode && !event.isSimulation) {
+                        announcer.enqueuePayment(tagged)
+                    }
+                } else {
+                    sendEventToTarget(event, config.roomId, config.pin)
                 }
-                // Automatic offline fallback: if all target branch speakers are offline, announce locally on Owner phone
-                if (!anyOnlineSpeaker && !config.playLocalSoundInListenerMode && !event.isSimulation) {
-                    announcer.enqueuePayment(tagged)
-                }
-            } else {
-                sendEventToTarget(event, config.roomId, config.pin)
+            } finally {
+                runCatching { if (publishWakeLock.isHeld) publishWakeLock.release() }
             }
         }
     }

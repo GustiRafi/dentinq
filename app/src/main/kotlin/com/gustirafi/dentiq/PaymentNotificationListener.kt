@@ -48,7 +48,12 @@ class PaymentNotificationListener : NotificationListenerService() {
 
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()
         val text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()
-        val bigText = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()
+        val rawBigText = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()
+        val textLines = extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)
+            ?.mapNotNull { it?.toString()?.trim()?.takeIf { s -> s.isNotEmpty() } }
+            ?.joinToString(" ")
+            ?.takeIf { it.isNotEmpty() }
+        val bigText = rawBigText?.takeIf { it.isNotBlank() } ?: textLines
         val subText = extras.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString()
         val isOngoing = (notification.flags and Notification.FLAG_ONGOING_EVENT) != 0
 
