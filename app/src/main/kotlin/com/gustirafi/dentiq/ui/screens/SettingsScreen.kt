@@ -11,6 +11,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -35,10 +37,12 @@ import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.RecordVoiceOver
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.SettingsBackupRestore
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Tune
@@ -57,6 +61,12 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimeInput
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.TimePickerDefaults
+import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -610,13 +620,40 @@ fun SettingsScreen(
 
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
 
-                    // Row 4: Quiet Hours
-                    val quietSub = if (audioConfig.quietHoursEnabled) {
-                        val startStr = String.format("%02d:%02d", audioConfig.quietStartHour, audioConfig.quietStartMinute)
-                        val endStr = String.format("%02d:%02d", audioConfig.quietEndHour, audioConfig.quietEndMinute)
-                        stringResource(R.string.settings_quiet_hours_on, startStr, endStr)
-                    } else {
-                        stringResource(R.string.settings_quiet_hours_off)
+                    // Row 4: Quiet Hours & Days Off
+                    val dayLabels = mapOf(
+                        java.util.Calendar.MONDAY to stringResource(R.string.day_short_mon),
+                        java.util.Calendar.TUESDAY to stringResource(R.string.day_short_tue),
+                        java.util.Calendar.WEDNESDAY to stringResource(R.string.day_short_wed),
+                        java.util.Calendar.THURSDAY to stringResource(R.string.day_short_thu),
+                        java.util.Calendar.FRIDAY to stringResource(R.string.day_short_fri),
+                        java.util.Calendar.SATURDAY to stringResource(R.string.day_short_sat),
+                        java.util.Calendar.SUNDAY to stringResource(R.string.day_short_sun)
+                    )
+                    val orderedDays = listOf(
+                        java.util.Calendar.MONDAY,
+                        java.util.Calendar.TUESDAY,
+                        java.util.Calendar.WEDNESDAY,
+                        java.util.Calendar.THURSDAY,
+                        java.util.Calendar.FRIDAY,
+                        java.util.Calendar.SATURDAY,
+                        java.util.Calendar.SUNDAY
+                    )
+                    val activeDaysText = orderedDays
+                        .filter { it in audioConfig.quietDaysOfWeek }
+                        .mapNotNull { dayLabels[it] }
+                        .joinToString(", ")
+                    val startStr = String.format("%02d:%02d", audioConfig.quietStartHour, audioConfig.quietStartMinute)
+                    val endStr = String.format("%02d:%02d", audioConfig.quietEndHour, audioConfig.quietEndMinute)
+                    val quietSub = when {
+                        audioConfig.quietHoursEnabled && activeDaysText.isNotEmpty() ->
+                            stringResource(R.string.settings_quiet_hours_and_days, startStr, endStr, activeDaysText)
+                        audioConfig.quietHoursEnabled ->
+                            stringResource(R.string.settings_quiet_hours_on, startStr, endStr)
+                        activeDaysText.isNotEmpty() ->
+                            stringResource(R.string.settings_quiet_days_only, activeDaysText)
+                        else ->
+                            stringResource(R.string.settings_quiet_hours_off)
                     }
                     SettingsNavRow(
                         icon = Icons.Default.Bedtime,
@@ -1418,12 +1455,16 @@ private fun SwitchSettingRow(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 private fun QuietHoursSheet(
     audioConfig: AudioConfig,
     onUpdateAudio: ((AudioConfig) -> AudioConfig) -> Unit,
     onDismiss: () -> Unit
 ) {
+    var editingStart by remember { mutableStateOf(false) }
+    var editingEnd by remember { mutableStateOf(false) }
+
     CleanBottomSheet(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
@@ -1446,52 +1487,259 @@ private fun QuietHoursSheet(
             )
 
             if (audioConfig.quietHoursEnabled) {
-                TimeStepperRow(
-                    title = stringResource(R.string.quiet_start_label),
-                    hour = audioConfig.quietStartHour,
-                    minute = audioConfig.quietStartMinute,
-                    onChange = { h, m -> onUpdateAudio { it.copy(quietStartHour = h, quietStartMinute = m) } }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    TimePickerCard(
+                        title = stringResource(R.string.quiet_start_label),
+                        hour = audioConfig.quietStartHour,
+                        minute = audioConfig.quietStartMinute,
+                        modifier = Modifier.weight(1f),
+                        onClick = { editingStart = true }
+                    )
+                    TimePickerCard(
+                        title = stringResource(R.string.quiet_end_label),
+                        hour = audioConfig.quietEndHour,
+                        minute = audioConfig.quietEndMinute,
+                        modifier = Modifier.weight(1f),
+                        onClick = { editingEnd = true }
+                    )
+                }
+            }
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = stringResource(R.string.quiet_days_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold
                 )
-                TimeStepperRow(
-                    title = stringResource(R.string.quiet_end_label),
-                    hour = audioConfig.quietEndHour,
-                    minute = audioConfig.quietEndMinute,
-                    onChange = { h, m -> onUpdateAudio { it.copy(quietEndHour = h, quietEndMinute = m) } }
+                Text(
+                    text = stringResource(R.string.quiet_days_sub),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                val dayOptions = listOf(
+                    java.util.Calendar.MONDAY to stringResource(R.string.day_short_mon),
+                    java.util.Calendar.TUESDAY to stringResource(R.string.day_short_tue),
+                    java.util.Calendar.WEDNESDAY to stringResource(R.string.day_short_wed),
+                    java.util.Calendar.THURSDAY to stringResource(R.string.day_short_thu),
+                    java.util.Calendar.FRIDAY to stringResource(R.string.day_short_fri),
+                    java.util.Calendar.SATURDAY to stringResource(R.string.day_short_sat),
+                    java.util.Calendar.SUNDAY to stringResource(R.string.day_short_sun)
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    dayOptions.forEach { (dayConst, label) ->
+                        val selected = dayConst in audioConfig.quietDaysOfWeek
+                        Surface(
+                            onClick = {
+                                onUpdateAudio { current ->
+                                    val next = current.quietDaysOfWeek.toMutableSet()
+                                    if (selected) next.remove(dayConst) else next.add(dayConst)
+                                    current.copy(quietDaysOfWeek = next)
+                                }
+                            },
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (selected) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+                            },
+                            border = BorderStroke(
+                                1.dp,
+                                if (selected) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
+                                }
+                            ),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(38.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (selected) {
+                                        MaterialTheme.colorScheme.onPrimary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurface
+                                    },
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (editingStart) {
+        QuietTimePickerDialog(
+            titleRes = R.string.quiet_start_label,
+            initialHour = audioConfig.quietStartHour,
+            initialMinute = audioConfig.quietStartMinute,
+            onConfirm = { h, m ->
+                onUpdateAudio { it.copy(quietStartHour = h, quietStartMinute = m) }
+                editingStart = false
+            },
+            onDismiss = { editingStart = false }
+        )
+    }
+
+    if (editingEnd) {
+        QuietTimePickerDialog(
+            titleRes = R.string.quiet_end_label,
+            initialHour = audioConfig.quietEndHour,
+            initialMinute = audioConfig.quietEndMinute,
+            onConfirm = { h, m ->
+                onUpdateAudio { it.copy(quietEndHour = h, quietEndMinute = m) }
+                editingEnd = false
+            },
+            onDismiss = { editingEnd = false }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun QuietTimePickerDialog(
+    titleRes: Int,
+    initialHour: Int,
+    initialMinute: Int,
+    onConfirm: (Int, Int) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val localizedContext = LocalContext.current
+    val state = rememberTimePickerState(
+        initialHour = initialHour,
+        initialMinute = initialMinute,
+        is24Hour = true
+    )
+    var useKeyboardInput by remember { mutableStateOf(false) }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 6.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp)
+        ) {
+            Column(
+                modifier = Modifier.padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = localizedContext.getString(titleRes),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    IconButton(onClick = { useKeyboardInput = !useKeyboardInput }) {
+                        Icon(
+                            imageVector = if (useKeyboardInput) Icons.Default.Schedule else Icons.Default.Keyboard,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    val pickerColors = TimePickerDefaults.colors(
+                        clockDialColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+                        timeSelectorSelectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                        timeSelectorSelectedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        timeSelectorUnselectedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                    )
+                    if (useKeyboardInput) {
+                        TimeInput(state = state, colors = pickerColors)
+                    } else {
+                        TimePicker(state = state, colors = pickerColors)
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TextButton(onClick = onDismiss) {
+                        Text(localizedContext.getString(R.string.action_cancel))
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Button(
+                        onClick = { onConfirm(state.hour, state.minute) },
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text(localizedContext.getString(R.string.action_save))
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun TimeStepperRow(
+private fun TimePickerCard(
     title: String,
     hour: Int,
     minute: Int,
-    onChange: (Int, Int) -> Unit
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
 ) {
-    CleanCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 14.dp) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
+        modifier = modifier
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                TextButton(onClick = { onChange((hour + 23) % 24, minute) }) { Text("-1h") }
-                Text(
-                    text = String.format("%02d:%02d", hour, minute),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                Icon(
+                    imageVector = Icons.Default.Schedule,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(16.dp)
                 )
-                TextButton(onClick = { onChange((hour + 1) % 24, minute) }) { Text("+1h") }
-                TextButton(onClick = { onChange(hour, (minute + 15) % 60) }) { Text("+15m") }
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
+            Text(
+                text = String.format("%02d:%02d", hour, minute),
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
         }
     }
 }

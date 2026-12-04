@@ -315,17 +315,28 @@
     <string name="tts_voice_offline"> • Offline</string>
     <string name="tts_init_error">Failed to initialize TTS engine (code %1$d)</string>
 
-    <!-- Quiet Hours -->
-    <string name="settings_quiet_hours_title">Quiet Hours</string>
+    <!-- Quiet Hours & Days Off -->
+    <string name="settings_quiet_hours_title">Quiet Hours &amp; Days Off</string>
     <string name="settings_quiet_hours_off">Off • Announce 24 hours</string>
     <string name="settings_quiet_hours_on">Active • %1$s – %2$s</string>
-    <string name="quiet_sheet_title">Quiet Hours Schedule</string>
+    <string name="settings_quiet_days_only">Days off: %1$s</string>
+    <string name="settings_quiet_hours_and_days">%1$s – %2$s • Off: %3$s</string>
+    <string name="quiet_sheet_title">Quiet Hours &amp; Days Off</string>
     <string name="quiet_enable_title">Mute Sound During Quiet Hours</string>
     <string name="quiet_enable_sub">Incoming payments are still saved to History, without playing chime or TTS.</string>
     <string name="quiet_start_label">Start Time</string>
     <string name="quiet_end_label">End Time</string>
     <string name="quiet_hour_label">Hour</string>
     <string name="quiet_minute_label">Min</string>
+    <string name="quiet_days_title">Days Off (Mute All Day)</string>
+    <string name="quiet_days_sub">Select days when your store is closed so notifications stay silent all day.</string>
+    <string name="day_short_mon">Mon</string>
+    <string name="day_short_tue">Tue</string>
+    <string name="day_short_wed">Wed</string>
+    <string name="day_short_thu">Thu</string>
+    <string name="day_short_fri">Fri</string>
+    <string name="day_short_sat">Sat</string>
+    <string name="day_short_sun">Sun</string>
 
     <!-- About & Privacy -->
     <string name="settings_about_title">About &amp; Privacy</string>

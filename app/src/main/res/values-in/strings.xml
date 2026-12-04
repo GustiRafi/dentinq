@@ -315,17 +315,28 @@
     <string name="tts_voice_offline"> • Offline</string>
     <string name="tts_init_error">Gagal inisialisasi mesin TTS (kode %1$d)</string>
 
-    <!-- Quiet Hours -->
-    <string name="settings_quiet_hours_title">Jadwal Tenang</string>
+    <!-- Quiet Hours & Days Off -->
+    <string name="settings_quiet_hours_title">Jam Tenang &amp; Hari Libur</string>
     <string name="settings_quiet_hours_off">Mati • Bunyi 24 jam</string>
     <string name="settings_quiet_hours_on">Aktif • %1$s – %2$s</string>
-    <string name="quiet_sheet_title">Atur Jadwal Tenang</string>
+    <string name="settings_quiet_days_only">Hari libur: %1$s</string>
+    <string name="settings_quiet_hours_and_days">%1$s – %2$s • Libur: %3$s</string>
+    <string name="quiet_sheet_title">Jam Tenang &amp; Hari Libur</string>
     <string name="quiet_enable_title">Bisukan Suara Saat Jam Tenang</string>
     <string name="quiet_enable_sub">Pembayaran masuk tetap tercatat di Riwayat, tanpa membunyikan bel atau TTS.</string>
     <string name="quiet_start_label">Jam Mulai</string>
     <string name="quiet_end_label">Jam Selesai</string>
     <string name="quiet_hour_label">Jam</string>
     <string name="quiet_minute_label">Mnt</string>
+    <string name="quiet_days_title">Hari Libur (Bisu Seharian)</string>
+    <string name="quiet_days_sub">Pilih hari toko tutup agar suara pembayaran dibisukan seharian.</string>
+    <string name="day_short_mon">Sen</string>
+    <string name="day_short_tue">Sel</string>
+    <string name="day_short_wed">Rab</string>
+    <string name="day_short_thu">Kam</string>
+    <string name="day_short_fri">Jum</string>
+    <string name="day_short_sat">Sab</string>
+    <string name="day_short_sun">Min</string>
 
     <!-- About & Privacy -->
     <string name="settings_about_title">Tentang &amp; Privasi</string>
