@@ -49,7 +49,8 @@ class AppBackupManagerTest {
             quietStartHour = 22,
             quietStartMinute = 30,
             quietEndHour = 6,
-            quietEndMinute = 15
+            quietEndMinute = 15,
+            quietDaysOfWeek = setOf(java.util.Calendar.SUNDAY, java.util.Calendar.SATURDAY)
         )
         val filter = FilterConfig(
             minAmountRupiah = 5000L,

@@ -573,16 +573,23 @@ class PaymentAnnouncer(
         private const val TAG = "PaymentAnnouncer"
 
         fun isWithinQuietHoursNow(config: AudioConfig): Boolean {
-            if (!config.quietHoursEnabled) return false
+            if (!config.quietHoursEnabled && config.quietDaysOfWeek.isEmpty()) return false
             val cal = Calendar.getInstance()
             return isWithinQuietHours(
                 config = config,
                 hour = cal.get(Calendar.HOUR_OF_DAY),
-                minute = cal.get(Calendar.MINUTE)
+                minute = cal.get(Calendar.MINUTE),
+                dayOfWeek = cal.get(Calendar.DAY_OF_WEEK)
             )
         }
 
-        fun isWithinQuietHours(config: AudioConfig, hour: Int, minute: Int): Boolean {
+        fun isWithinQuietHours(
+            config: AudioConfig,
+            hour: Int,
+            minute: Int,
+            dayOfWeek: Int? = null
+        ): Boolean {
+            if (dayOfWeek != null && dayOfWeek in config.quietDaysOfWeek) return true
             if (!config.quietHoursEnabled) return false
             val nowMins = hour * 60 + minute
             val startMins = config.quietStartHour * 60 + config.quietStartMinute

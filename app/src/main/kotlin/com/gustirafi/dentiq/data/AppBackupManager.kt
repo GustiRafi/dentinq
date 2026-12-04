@@ -199,6 +199,7 @@ object AppBackupManager {
         put("quietStartMinute", c.quietStartMinute)
         put("quietEndHour", c.quietEndHour)
         put("quietEndMinute", c.quietEndMinute)
+        put("quietDaysOfWeek", JSONArray().apply { c.quietDaysOfWeek.sorted().forEach { put(it) } })
     }
 
     private fun audioConfigFromJson(obj: JSONObject): AudioConfig {
@@ -222,7 +223,15 @@ object AppBackupManager {
             quietStartHour = obj.optInt("quietStartHour", 22).coerceIn(0, 23),
             quietStartMinute = obj.optInt("quietStartMinute", 0).coerceIn(0, 59),
             quietEndHour = obj.optInt("quietEndHour", 6).coerceIn(0, 23),
-            quietEndMinute = obj.optInt("quietEndMinute", 0).coerceIn(0, 59)
+            quietEndMinute = obj.optInt("quietEndMinute", 0).coerceIn(0, 59),
+            quietDaysOfWeek = obj.optJSONArray("quietDaysOfWeek")?.let { arr ->
+                buildSet {
+                    for (i in 0 until arr.length()) {
+                        val day = arr.optInt(i, -1)
+                        if (day in 1..7) add(day)
+                    }
+                }
+            } ?: emptySet()
         )
     }
 

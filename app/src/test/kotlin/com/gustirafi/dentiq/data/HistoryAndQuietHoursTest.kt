@@ -78,5 +78,13 @@ class HistoryAndQuietHoursTest {
 
         val disabled = overnight.copy(quietHoursEnabled = false)
         assertFalse(PaymentAnnouncer.isWithinQuietHours(disabled, 23, 30))
+
+        val daysOffOnly = AudioConfig(
+            quietHoursEnabled = false,
+            quietDaysOfWeek = setOf(Calendar.SUNDAY, Calendar.SATURDAY)
+        )
+        assertTrue(PaymentAnnouncer.isWithinQuietHours(daysOffOnly, 12, 0, Calendar.SUNDAY))
+        assertTrue(PaymentAnnouncer.isWithinQuietHours(daysOffOnly, 9, 0, Calendar.SATURDAY))
+        assertFalse(PaymentAnnouncer.isWithinQuietHours(daysOffOnly, 12, 0, Calendar.MONDAY))
     }
 }

@@ -237,7 +237,8 @@ data class AudioConfig(
     val quietStartHour: Int = 22,
     val quietStartMinute: Int = 0,
     val quietEndHour: Int = 6,
-    val quietEndMinute: Int = 0
+    val quietEndMinute: Int = 0,
+    val quietDaysOfWeek: Set<Int> = emptySet()
 ) {
     companion object {
         const val DEFAULT_TEMPLATE = "Pembayaran {merchant} sebesar {amount} telah diterima"

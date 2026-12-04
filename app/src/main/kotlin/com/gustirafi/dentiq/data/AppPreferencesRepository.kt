@@ -182,6 +182,7 @@ class AppPreferencesRepository(context: Context) {
             .putInt(KEY_QUIET_START_MIN, updated.quietStartMinute.coerceIn(0, 59))
             .putInt(KEY_QUIET_END_HOUR, updated.quietEndHour.coerceIn(0, 23))
             .putInt(KEY_QUIET_END_MIN, updated.quietEndMinute.coerceIn(0, 59))
+            .putString(KEY_QUIET_DAYS, updated.quietDaysOfWeek.sorted().joinToString(","))
             .apply()
         _audioConfig.value = updated
     }
@@ -247,6 +248,7 @@ class AppPreferencesRepository(context: Context) {
             .putInt(KEY_QUIET_START_MIN, audioConfig.quietStartMinute.coerceIn(0, 59))
             .putInt(KEY_QUIET_END_HOUR, audioConfig.quietEndHour.coerceIn(0, 23))
             .putInt(KEY_QUIET_END_MIN, audioConfig.quietEndMinute.coerceIn(0, 59))
+            .putString(KEY_QUIET_DAYS, audioConfig.quietDaysOfWeek.sorted().joinToString(","))
             .putLong(KEY_MIN_AMOUNT, filterConfig.minAmountRupiah)
             .putInt(KEY_DEDUP_SECONDS, filterConfig.dedupWindowSeconds)
             .putBoolean(KEY_IGNORE_ONGOING, filterConfig.ignoreOngoingNotifications)
@@ -359,7 +361,13 @@ class AppPreferencesRepository(context: Context) {
             quietStartHour = prefs.getInt(KEY_QUIET_START_HOUR, 22).coerceIn(0, 23),
             quietStartMinute = prefs.getInt(KEY_QUIET_START_MIN, 0).coerceIn(0, 59),
             quietEndHour = prefs.getInt(KEY_QUIET_END_HOUR, 6).coerceIn(0, 23),
-            quietEndMinute = prefs.getInt(KEY_QUIET_END_MIN, 0).coerceIn(0, 59)
+            quietEndMinute = prefs.getInt(KEY_QUIET_END_MIN, 0).coerceIn(0, 59),
+            quietDaysOfWeek = prefs.getString(KEY_QUIET_DAYS, "")
+                .orEmpty()
+                .split(",")
+                .mapNotNull { it.trim().toIntOrNull() }
+                .filter { it in 1..7 }
+                .toSet()
         )
     }
 
@@ -412,6 +420,7 @@ class AppPreferencesRepository(context: Context) {
         private const val KEY_QUIET_START_MIN = "audio_quiet_start_min"
         private const val KEY_QUIET_END_HOUR = "audio_quiet_end_hour"
         private const val KEY_QUIET_END_MIN = "audio_quiet_end_min"
+        private const val KEY_QUIET_DAYS = "audio_quiet_days"
         private const val KEY_ONBOARDING_COMPLETED = "onboarding_completed"
         private const val KEY_MIN_AMOUNT = "filter_min_amount"
         private const val KEY_DEDUP_SECONDS = "filter_dedup_seconds"
