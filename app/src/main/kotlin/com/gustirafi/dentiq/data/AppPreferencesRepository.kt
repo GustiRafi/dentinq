@@ -196,6 +196,73 @@ class AppPreferencesRepository(context: Context) {
         _filterConfig.value = updated
     }
 
+    fun restoreSnapshot(
+        appMode: AppMode,
+        themeMode: ThemeMode,
+        appLanguage: AppLanguage,
+        onboardingCompleted: Boolean,
+        merchantRules: List<MerchantRule>,
+        relayConfig: RelayConfig,
+        audioConfig: AudioConfig,
+        filterConfig: FilterConfig
+    ): Int {
+        val defaults = MerchantCatalog.defaultRules()
+        val restoredById = merchantRules.associateBy { it.id }
+        val mergedDefaults = defaults.map { def -> restoredById[def.id] ?: def }
+        val customRules = merchantRules.filter { it.isCustom && defaults.none { d -> d.id == it.id } }
+        val finalRules = mergedDefaults + customRules
+
+        val rulesArray = JSONArray().apply { finalRules.forEach { put(it.toJson()) } }
+
+        prefs.edit()
+            .putString(KEY_APP_MODE, appMode.name)
+            .putString(KEY_THEME_MODE, themeMode.name)
+            .putString(KEY_APP_LANGUAGE, appLanguage.tag)
+            .putBoolean(KEY_ONBOARDING_COMPLETED, onboardingCompleted)
+            .putString(KEY_MERCHANT_RULES, rulesArray.toString())
+            .putString(KEY_ROOM_ID, relayConfig.roomId)
+            .putString(KEY_PIN, relayConfig.pin)
+            .putString(KEY_DEVICE_NAME, relayConfig.deviceName)
+            .putBoolean(KEY_USE_CUSTOM_BROKER, relayConfig.useCustomBroker)
+            .putString(KEY_BROKER_HOST, relayConfig.brokerHost)
+            .putInt(KEY_BROKER_PORT, relayConfig.brokerPort)
+            .putBoolean(KEY_USE_TLS, relayConfig.useTls)
+            .putString(KEY_BROKER_USER, relayConfig.username)
+            .putString(KEY_BROKER_PASS, relayConfig.password)
+            .putBoolean(KEY_LOCAL_SOUND_LISTENER, relayConfig.playLocalSoundInListenerMode)
+            .putBoolean(KEY_CHIME_ENABLED, audioConfig.chimeEnabled)
+            .putString(KEY_CHIME_SOUND, audioConfig.chimeSound.id)
+            .putString(KEY_CUSTOM_CHIME_URI, audioConfig.customChimeUri)
+            .putBoolean(KEY_TTS_ENABLED, audioConfig.ttsEnabled)
+            .putString(KEY_SELECTED_VOICE, audioConfig.selectedVoiceName)
+            .putString(KEY_SPEECH_TEMPLATE, audioConfig.speechTemplate)
+            .putFloat(KEY_SPEECH_RATE, audioConfig.speechRate)
+            .putFloat(KEY_PITCH, audioConfig.pitch)
+            .putBoolean(KEY_OVERRIDE_VOLUME, audioConfig.overrideVolume)
+            .putInt(KEY_TARGET_VOLUME, audioConfig.targetVolumePercent)
+            .putBoolean(KEY_PAUSE_OTHER_MEDIA, audioConfig.pauseOtherMedia)
+            .putInt(KEY_REPEAT_COUNT, audioConfig.repeatCount.coerceIn(1, 2))
+            .putBoolean(KEY_QUIET_HOURS_ENABLED, audioConfig.quietHoursEnabled)
+            .putInt(KEY_QUIET_START_HOUR, audioConfig.quietStartHour.coerceIn(0, 23))
+            .putInt(KEY_QUIET_START_MIN, audioConfig.quietStartMinute.coerceIn(0, 59))
+            .putInt(KEY_QUIET_END_HOUR, audioConfig.quietEndHour.coerceIn(0, 23))
+            .putInt(KEY_QUIET_END_MIN, audioConfig.quietEndMinute.coerceIn(0, 59))
+            .putLong(KEY_MIN_AMOUNT, filterConfig.minAmountRupiah)
+            .putInt(KEY_DEDUP_SECONDS, filterConfig.dedupWindowSeconds)
+            .putBoolean(KEY_IGNORE_ONGOING, filterConfig.ignoreOngoingNotifications)
+            .apply()
+
+        _appMode.value = appMode
+        _themeMode.value = themeMode
+        _appLanguage.value = appLanguage
+        _onboardingCompleted.value = onboardingCompleted
+        _merchantRules.value = finalRules
+        _relayConfig.value = relayConfig
+        _audioConfig.value = audioConfig
+        _filterConfig.value = filterConfig
+        return finalRules.size
+    }
+
     private fun saveMerchantRules(rules: List<MerchantRule>) {
         val arr = JSONArray()
         rules.forEach { arr.put(it.toJson()) }

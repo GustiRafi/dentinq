@@ -52,6 +52,22 @@ class TransactionHistoryStore(context: Context) {
         }
     }
 
+    fun mergeEvents(imported: List<PaymentEvent>): Int {
+        synchronized(lock) {
+            val cutoff = System.currentTimeMillis() - RETENTION_DAYS * DAY_MS
+            val existingIds = _events.value.mapTo(HashSet()) { it.eventId }
+            val newlyAddedCount = imported.count { it.timestamp >= cutoff && it.eventId !in existingIds }
+            val merged = (imported + _events.value)
+                .filter { it.timestamp >= cutoff }
+                .distinctBy { it.eventId }
+                .sortedByDescending { it.timestamp }
+                .take(MAX_HISTORY)
+            _events.value = merged
+            persist(merged)
+            return newlyAddedCount
+        }
+    }
+
     fun clear() {
         synchronized(lock) {
             _events.value = emptyList()
