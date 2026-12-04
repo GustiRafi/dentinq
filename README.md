@@ -12,10 +12,11 @@ Aplikasi Android ringan (**2.1 MB** release APK) berbasis **Kotlin & Jetpack Com
 
 ## Fitur Utama
 
-### 1. Tiga Mode Operasional Perangkat
+### 1. Tiga Mode Operasional Perangkat & Multi-Cabang
 - **1 HP (`SINGLE_DEVICE`)**: Membaca notifikasi pembayaran dan langsung membunyikan suara di HP yang sama.
-- **HP Listener / Kasir (`LISTENER_ONLY`)**: Membaca notifikasi pembayaran di HP kasir, mengenkripsi payload, lalu mengirimkannya ke HP Speaker via MQTT. Menampilkan kode `ROOM:PIN` (salin & QR Code), tombol **Kode Baru**, serta **jumlah & nama perangkat Speaker yang sedang terhubung secara real-time**.
-- **HP Speaker / Penerima (`SPEAKER_ONLY`)**: Berjalan sebagai *Foreground Service* (`mediaPlayback`) untuk menerima sinyal pembayaran tanpa perlu izin baca notifikasi. Langsung menampilkan input `ROOM:PIN` (kosong secara default), otomatis menyembunyikan input saat sudah terhubung dengan tombol **Ganti Kode**, serta menyembunyikan tab **Aplikasi** secara otomatis.
+- **HP Kasir / Pengirim (`LISTENER_ONLY`)**: Membaca notifikasi pembayaran di HP kasir, mengenkripsi payload, lalu mengirimkannya ke HP Speaker via MQTT. Menampilkan kode `ROOM:PIN` (salin & QR Code), tombol **Kode Baru**, serta **jumlah & nama perangkat Speaker yang sedang terhubung secara real-time**.
+- **HP Speaker / Pengeras Suara (`SPEAKER_ONLY`)**: Berjalan sebagai *Foreground Service* (`mediaPlayback`) untuk menerima sinyal pembayaran tanpa perlu izin baca notifikasi. Langsung menampilkan input `ROOM:PIN` (kosong secara default), otomatis menyembunyikan input saat sudah terhubung dengan tombol **Ganti Kode**, serta menyembunyikan tab **Aplikasi** secara otomatis.
+- **Multi-Cabang & Speaker Outlet**: 1 HP Owner dapat mengelola beberapa cabang sekaligus, masing-masing dengan **kode `ROOM:PIN` & QR pribadi** (enkripsi AES-256-GCM terpisah antar cabang). Transaksi otomatis dirutekan berdasarkan **kata kunci outlet** dan/atau **aplikasi pembayaran khusus** (`BranchRouter`), dilengkapi status speaker online/offline per cabang, tombol **Tes Cabang**, serta **auto-fallback** ke HP Owner jika speaker cabang sedang offline.
 
 ### 2. Katalog Merchant Lengkap, Ikon Dinamis & Aplikasi Kustom
 - Mendukung **15+ preset E-Wallet & Bank Indonesia** (GoPay, DANA, OVO, ShopeePay, BCA, BRI, Mandiri, BNI, SeaBank, Bank Jago) ditambah **aplikasi kustom** apa pun yang terpasang di perangkat.
@@ -154,7 +155,7 @@ app/
     │   │   │   ├── MerchantCatalog.kt          # Katalog aturan merchant bawaan (default nonaktif)
     │   │   │   └── PaymentNotificationParser.kt# Ekstraksi nominal (termasuk 50rb/1,2jt), {sender}, & dedup
     │   │   ├── relay/
-    │   │   │   ├── MqttRelayManager.kt         # MQTT async, reconnect, encrypted presence + LWT
+    │   │   │   ├── MqttRelayManager.kt         # MQTT async, multi-branch routing, presence + LWT, & offline fallback
     │   │   │   └── PayloadCrypto.kt            # PBKDF2 + AES-256-GCM + AAD + opaque topic token
     │   │   ├── service/
     │   │   │   ├── ListenerBootReceiver.kt     # Auto-rebind & restart layanan setelah reboot/update
@@ -163,6 +164,7 @@ app/
     │   │   │   └── SpeakerRelayService.kt      # Foreground service mediaPlayback (bilingual notification)
     │   │   └── ui/
     │   │       ├── components/
+    │   │       │   ├── BranchManagementSheet.kt# Kelola cabang/outlet, QR per cabang, status online, & tes suara
     │   │       │   ├── MerchantLogo.kt         # Logo merchant & logo dentinq
     │   │       │   └── PairingComponents.kt    # Kartu pairing Listener/Speaker, QR dialog, simulasi
     │   │       ├── i18n/
@@ -172,7 +174,7 @@ app/
     │   │       │   ├── AppsScreen.kt           # Kelola merchant & aplikasi kustom
     │   │       │   ├── HistoryScreen.kt        # Riwayat transaksi, filter tanggal, export CSV/JSON, & replay
     │   │       │   ├── OnboardingScreen.kt     # Panduan setup awal 3 langkah
-    │   │       │   └── SettingsScreen.kt       # Tema, bahasa, audio, jam tenang & libur, backup, & tentang
+    │   │       │   └── SettingsScreen.kt       # Tema, bahasa, audio, cabang, jam tenang & libur, backup, & tentang
     │   │       └── theme/
     │   │           └── PaySoundTheme.kt        # Light/Dark color scheme, ExtraColors, CleanBottomSheet
     │   └── res/
@@ -184,6 +186,7 @@ app/
     └── test/kotlin/com/gustirafi/dentiq/
         ├── audio/IndonesianNumberFormatterTest.kt
         ├── data/AppBackupManagerTest.kt
+        ├── data/BranchRouterTest.kt
         ├── data/HistoryAndQuietHoursTest.kt
         ├── parser/PaymentNotificationParserTest.kt
         └── relay/PayloadCryptoTest.kt
@@ -210,6 +213,8 @@ app/
 Output:
 - APK (`2.1 MB`): `app/build/outputs/apk/release/app-release.apk`
 - AAB (`4.4 MB`): `app/build/outputs/bundle/release/app-release.aab`
+
+> **Release Signing (Play Store)**: Jika file `keystore.properties` tersedia di root proyek (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`), build `release` otomatis memakai upload keystore tersebut; jika belum ada, fallback ke `debug` keystore. File `*.jks`, `*.keystore`, dan `/keystore.properties` sudah di-ignore di `.gitignore`.
 
 ### 3. Build Debug APK (untuk pengembangan)
 ```bash
