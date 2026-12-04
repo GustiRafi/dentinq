@@ -152,6 +152,18 @@
     <string name="history_empty_title">Belum Ada Pembayaran</string>
     <string name="history_empty_subtitle">Transaksi yang terdeteksi atau diterima dari HP Listener akan tampil di sini.</string>
     <string name="history_section_today">Hari Ini</string>
+    <string name="history_filter_today">Hari Ini</string>
+    <string name="history_filter_7d">7 Hari</string>
+    <string name="history_filter_this_month">Bulan Ini</string>
+    <string name="history_filter_last_month">Bulan Lalu</string>
+    <string name="history_filter_all">Semua</string>
+    <string name="history_export_button">Ekspor</string>
+    <string name="history_export_sheet_title">Ekspor Transaksi</string>
+    <string name="history_export_sheet_desc">Ekspor %1$d transaksi sesuai filter ke file.</string>
+    <string name="history_export_csv">Ekspor ke CSV (Excel / Sheets)</string>
+    <string name="history_export_json">Ekspor ke JSON (Backup)</string>
+    <string name="history_export_success">Laporan berhasil diekspor</string>
+    <string name="history_export_failed">Gagal mengekspor laporan</string>
     <string name="history_clear_confirm_title">Hapus Semua Riwayat?</string>
     <string name="history_clear_confirm_desc">Semua %1$d riwayat transaksi yang tersimpan akan dihapus permanen.</string>
     <string name="history_status_failed">Gagal Kirim</string>
@@ -302,4 +314,37 @@
     <string name="tts_voice_online"> • Online</string>
     <string name="tts_voice_offline"> • Offline</string>
     <string name="tts_init_error">Gagal inisialisasi mesin TTS (kode %1$d)</string>
+
+    <!-- Quiet Hours -->
+    <string name="settings_quiet_hours_title">Jadwal Tenang</string>
+    <string name="settings_quiet_hours_off">Mati • Bunyi 24 jam</string>
+    <string name="settings_quiet_hours_on">Aktif • %1$s – %2$s</string>
+    <string name="quiet_sheet_title">Atur Jadwal Tenang</string>
+    <string name="quiet_enable_title">Bisukan Suara Saat Jam Tenang</string>
+    <string name="quiet_enable_sub">Pembayaran masuk tetap tercatat di Riwayat, tanpa membunyikan bel atau TTS.</string>
+    <string name="quiet_start_label">Jam Mulai</string>
+    <string name="quiet_end_label">Jam Selesai</string>
+    <string name="quiet_hour_label">Jam</string>
+    <string name="quiet_minute_label">Mnt</string>
+
+    <!-- About & Privacy -->
+    <string name="settings_about_title">Tentang &amp; Privasi</string>
+    <string name="settings_about_sub">Versi %1$s • Lokal &amp; terenkripsi E2E</string>
+    <string name="about_sheet_title">Tentang dentinq &amp; Privasi</string>
+    <string name="about_privacy_body">dentinq membaca notifikasi pembayaran secara lokal di perangkat Anda hanya untuk membacakan nominal masuk. Tidak ada data notifikasi yang dikirim ke server analitik.\n\nPada mode Relay 2 HP, data transaksi dienkripsi end-to-end (PBKDF2 + AES-256-GCM) dengan Room ID &amp; PIN Anda.</string>
+    <string name="about_replay_onboarding">Lihat Panduan Setup</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_skip">Lewati</string>
+    <string name="onboarding_next">Lanjut</string>
+    <string name="onboarding_finish">Mulai Pakai dentinq</string>
+    <string name="onboarding_step_label">Langkah %1$d dari 3</string>
+    <string name="onboarding_step1_title">Selamat Datang di dentinq</string>
+    <string name="onboarding_step1_desc">Pilih bahasa dan mode perangkat sesuai kebutuhan kasir Anda.</string>
+    <string name="onboarding_step2_title">Izin Akses Notifikasi</string>
+    <string name="onboarding_step2_desc">Aktifkan Akses Notifikasi agar dentinq bisa mendeteksi pembayaran masuk secara lokal. Data tidak dikirim keluar kecuali Anda memakai Relay 2 HP.</string>
+    <string name="onboarding_notif_granted">Akses Notifikasi Sudah Aktif</string>
+    <string name="onboarding_notif_missing">Aktifkan Akses Notifikasi</string>
+    <string name="onboarding_step3_title">Siap Digunakan!</string>
+    <string name="onboarding_step3_desc">Aktifkan aplikasi pembayaran di tab Aplikasi, lalu tekan Test Suara di Beranda untuk mencoba.</string>
 </resources>

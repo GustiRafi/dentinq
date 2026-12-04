@@ -85,6 +85,7 @@ import com.gustirafi.dentiq.ui.i18n.ProvideAppLanguage
 import com.gustirafi.dentiq.ui.screens.AppsScreen
 import com.gustirafi.dentiq.ui.screens.HistoryScreen
 import com.gustirafi.dentiq.ui.screens.HomeScreen
+import com.gustirafi.dentiq.ui.screens.OnboardingScreen
 import com.gustirafi.dentiq.ui.screens.SettingsScreen
 import com.gustirafi.dentiq.ui.screens.SystemHealthState
 import com.gustirafi.dentiq.ui.theme.PaySoundTheme
@@ -161,12 +162,12 @@ class MainActivity : ComponentActivity() {
 
     private fun openBatteryOptimizationSettings() {
         runCatching {
-            val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+            startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+        }.onFailure {
+            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
                 data = Uri.parse("package:$packageName")
             }
             startActivity(intent)
-        }.onFailure {
-            startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
         }
     }
 
@@ -286,6 +287,7 @@ private fun PaySoundRootScreen(
     }
     val themeMode by app.prefsRepo.themeMode.collectAsState()
     val appLanguage by app.prefsRepo.appLanguage.collectAsState()
+    val onboardingCompleted by app.prefsRepo.onboardingCompleted.collectAsState()
     val rules by app.prefsRepo.merchantRules.collectAsState()
     val relayConfig by app.prefsRepo.relayConfig.collectAsState()
     val audioConfig by app.prefsRepo.audioConfig.collectAsState()
@@ -344,6 +346,19 @@ private fun PaySoundRootScreen(
         ttsStatus = ttsStatus,
         speakerServiceRunning = speakerRunning
     )
+
+    if (!onboardingCompleted) {
+        OnboardingScreen(
+            mode = mode,
+            appLanguage = appLanguage,
+            notificationAccessGranted = listenerGranted,
+            onSelectMode = { selected -> app.prefsRepo.setAppMode(selected) },
+            onSelectLanguage = { selected -> app.prefsRepo.setAppLanguage(selected) },
+            onOpenNotificationSettings = openNotificationListenerSettings,
+            onFinish = { app.prefsRepo.setOnboardingCompleted(true) }
+        )
+        return
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -489,7 +504,8 @@ private fun PaySoundRootScreen(
                         }
                     },
                     onOpenBatterySettings = openBatterySettings,
-                    onOpenTtsSettings = openTtsSettings
+                    onOpenTtsSettings = openTtsSettings,
+                    onReplayOnboarding = { app.prefsRepo.setOnboardingCompleted(false) }
                 )
             }
         }

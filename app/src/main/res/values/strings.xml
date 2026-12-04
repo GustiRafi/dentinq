@@ -152,6 +152,18 @@
     <string name="history_empty_title">No Payments Yet</string>
     <string name="history_empty_subtitle">Payments detected or received from the Listener phone will appear here.</string>
     <string name="history_section_today">Today</string>
+    <string name="history_filter_today">Today</string>
+    <string name="history_filter_7d">7 Days</string>
+    <string name="history_filter_this_month">This Month</string>
+    <string name="history_filter_last_month">Last Month</string>
+    <string name="history_filter_all">All</string>
+    <string name="history_export_button">Export</string>
+    <string name="history_export_sheet_title">Export Transactions</string>
+    <string name="history_export_sheet_desc">Export %1$d filtered transactions to a file.</string>
+    <string name="history_export_csv">Export as CSV (Excel / Sheets)</string>
+    <string name="history_export_json">Export as JSON (Backup)</string>
+    <string name="history_export_success">Report exported successfully</string>
+    <string name="history_export_failed">Failed to export report</string>
     <string name="history_clear_confirm_title">Clear Transaction History?</string>
     <string name="history_clear_confirm_desc">All %1$d saved payment records will be permanently deleted.</string>
     <string name="history_status_failed">Send Failed</string>
@@ -302,4 +314,37 @@
     <string name="tts_voice_online"> • Online</string>
     <string name="tts_voice_offline"> • Offline</string>
     <string name="tts_init_error">Failed to initialize TTS engine (code %1$d)</string>
+
+    <!-- Quiet Hours -->
+    <string name="settings_quiet_hours_title">Quiet Hours</string>
+    <string name="settings_quiet_hours_off">Off • Announce 24 hours</string>
+    <string name="settings_quiet_hours_on">Active • %1$s – %2$s</string>
+    <string name="quiet_sheet_title">Quiet Hours Schedule</string>
+    <string name="quiet_enable_title">Mute Sound During Quiet Hours</string>
+    <string name="quiet_enable_sub">Incoming payments are still saved to History, without playing chime or TTS.</string>
+    <string name="quiet_start_label">Start Time</string>
+    <string name="quiet_end_label">End Time</string>
+    <string name="quiet_hour_label">Hour</string>
+    <string name="quiet_minute_label">Min</string>
+
+    <!-- About & Privacy -->
+    <string name="settings_about_title">About &amp; Privacy</string>
+    <string name="settings_about_sub">Version %1$s • Local-first &amp; E2E encrypted</string>
+    <string name="about_sheet_title">About dentinq &amp; Privacy</string>
+    <string name="about_privacy_body">dentinq reads payment notifications locally on your device solely to announce incoming amounts. No notification data is sent to analytics or central servers.\n\nIn 2-Phone Relay mode, transaction payloads are end-to-end encrypted (PBKDF2 + AES-256-GCM) with your Room ID &amp; PIN.</string>
+    <string name="about_replay_onboarding">View Setup Guide</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_next">Next</string>
+    <string name="onboarding_finish">Start Using dentinq</string>
+    <string name="onboarding_step_label">Step %1$d of 3</string>
+    <string name="onboarding_step1_title">Welcome to dentinq</string>
+    <string name="onboarding_step1_desc">Choose your preferred language and how you want to use dentinq.</string>
+    <string name="onboarding_step2_title">Notification Access</string>
+    <string name="onboarding_step2_desc">Grant Notification Access so dentinq can detect incoming payment notifications locally. Your data never leaves your device unless you use 2-Phone Relay.</string>
+    <string name="onboarding_notif_granted">Notification Access is Active</string>
+    <string name="onboarding_notif_missing">Grant Notification Access</string>
+    <string name="onboarding_step3_title">You\'re Ready!</string>
+    <string name="onboarding_step3_desc">Activate your payment apps in the Apps tab, then press Test Sound on Home to verify audio.</string>
 </resources>

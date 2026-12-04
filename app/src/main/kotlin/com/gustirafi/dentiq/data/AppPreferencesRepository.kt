@@ -39,6 +39,14 @@ class AppPreferencesRepository(context: Context) {
     private val _appLanguage = MutableStateFlow(loadAppLanguage())
     val appLanguage: StateFlow<AppLanguage> = _appLanguage.asStateFlow()
 
+    private val _onboardingCompleted = MutableStateFlow(prefs.getBoolean(KEY_ONBOARDING_COMPLETED, false))
+    val onboardingCompleted: StateFlow<Boolean> = _onboardingCompleted.asStateFlow()
+
+    fun setOnboardingCompleted(completed: Boolean = true) {
+        prefs.edit().putBoolean(KEY_ONBOARDING_COMPLETED, completed).apply()
+        _onboardingCompleted.value = completed
+    }
+
     fun setThemeMode(mode: ThemeMode) {
         prefs.edit().putString(KEY_THEME_MODE, mode.name).apply()
         _themeMode.value = mode
@@ -169,6 +177,11 @@ class AppPreferencesRepository(context: Context) {
             .putInt(KEY_TARGET_VOLUME, updated.targetVolumePercent)
             .putBoolean(KEY_PAUSE_OTHER_MEDIA, updated.pauseOtherMedia)
             .putInt(KEY_REPEAT_COUNT, updated.repeatCount.coerceIn(1, 2))
+            .putBoolean(KEY_QUIET_HOURS_ENABLED, updated.quietHoursEnabled)
+            .putInt(KEY_QUIET_START_HOUR, updated.quietStartHour.coerceIn(0, 23))
+            .putInt(KEY_QUIET_START_MIN, updated.quietStartMinute.coerceIn(0, 59))
+            .putInt(KEY_QUIET_END_HOUR, updated.quietEndHour.coerceIn(0, 23))
+            .putInt(KEY_QUIET_END_MIN, updated.quietEndMinute.coerceIn(0, 59))
             .apply()
         _audioConfig.value = updated
     }
@@ -274,7 +287,12 @@ class AppPreferencesRepository(context: Context) {
             overrideVolume = prefs.getBoolean(KEY_OVERRIDE_VOLUME, false),
             targetVolumePercent = prefs.getInt(KEY_TARGET_VOLUME, 85),
             pauseOtherMedia = prefs.getBoolean(KEY_PAUSE_OTHER_MEDIA, true),
-            repeatCount = prefs.getInt(KEY_REPEAT_COUNT, 1).coerceIn(1, 2)
+            repeatCount = prefs.getInt(KEY_REPEAT_COUNT, 1).coerceIn(1, 2),
+            quietHoursEnabled = prefs.getBoolean(KEY_QUIET_HOURS_ENABLED, false),
+            quietStartHour = prefs.getInt(KEY_QUIET_START_HOUR, 22).coerceIn(0, 23),
+            quietStartMinute = prefs.getInt(KEY_QUIET_START_MIN, 0).coerceIn(0, 59),
+            quietEndHour = prefs.getInt(KEY_QUIET_END_HOUR, 6).coerceIn(0, 23),
+            quietEndMinute = prefs.getInt(KEY_QUIET_END_MIN, 0).coerceIn(0, 59)
         )
     }
 
@@ -322,6 +340,12 @@ class AppPreferencesRepository(context: Context) {
         private const val KEY_TARGET_VOLUME = "audio_target_volume"
         private const val KEY_PAUSE_OTHER_MEDIA = "audio_pause_other_media"
         private const val KEY_REPEAT_COUNT = "audio_repeat_count"
+        private const val KEY_QUIET_HOURS_ENABLED = "audio_quiet_hours_enabled"
+        private const val KEY_QUIET_START_HOUR = "audio_quiet_start_hour"
+        private const val KEY_QUIET_START_MIN = "audio_quiet_start_min"
+        private const val KEY_QUIET_END_HOUR = "audio_quiet_end_hour"
+        private const val KEY_QUIET_END_MIN = "audio_quiet_end_min"
+        private const val KEY_ONBOARDING_COMPLETED = "onboarding_completed"
         private const val KEY_MIN_AMOUNT = "filter_min_amount"
         private const val KEY_DEDUP_SECONDS = "filter_dedup_seconds"
         private const val KEY_IGNORE_ONGOING = "filter_ignore_ongoing"

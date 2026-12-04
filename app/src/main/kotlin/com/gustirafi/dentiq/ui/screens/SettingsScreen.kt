@@ -29,10 +29,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.AudioFile
+import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.PlayArrow
@@ -115,7 +117,8 @@ fun SettingsScreen(
     onOpenNotificationListenerSettings: () -> Unit,
     onRequestPostNotificationPermission: () -> Unit,
     onOpenBatterySettings: () -> Unit,
-    onOpenTtsSettings: () -> Unit
+    onOpenTtsSettings: () -> Unit,
+    onReplayOnboarding: () -> Unit
 ) {
     val context = LocalContext.current
     val isDarkActive = LocalPaySoundExtraColors.current.isDark
@@ -125,6 +128,8 @@ fun SettingsScreen(
     var showHealthSheet by remember { mutableStateOf(false) }
     var showRelaySheet by remember { mutableStateOf(false) }
     var showLanguageSheet by remember { mutableStateOf(false) }
+    var showQuietHoursSheet by remember { mutableStateOf(false) }
+    var showAboutSheet by remember { mutableStateOf(false) }
 
     val customAudioPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -556,6 +561,38 @@ fun SettingsScreen(
                         subtitle = relaySubtitle,
                         onClick = { showRelaySheet = true }
                     )
+
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+
+                    // Row 4: Quiet Hours
+                    val quietSub = if (audioConfig.quietHoursEnabled) {
+                        val startStr = String.format("%02d:%02d", audioConfig.quietStartHour, audioConfig.quietStartMinute)
+                        val endStr = String.format("%02d:%02d", audioConfig.quietEndHour, audioConfig.quietEndMinute)
+                        stringResource(R.string.settings_quiet_hours_on, startStr, endStr)
+                    } else {
+                        stringResource(R.string.settings_quiet_hours_off)
+                    }
+                    SettingsNavRow(
+                        icon = Icons.Default.Bedtime,
+                        title = stringResource(R.string.settings_quiet_hours_title),
+                        subtitle = quietSub,
+                        onClick = { showQuietHoursSheet = true }
+                    )
+
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+
+                    // Row 5: About & Privacy
+                    val versionName = remember(context) {
+                        runCatching {
+                            context.packageManager.getPackageInfo(context.packageName, 0).versionName
+                        }.getOrNull() ?: "2.0.0"
+                    }
+                    SettingsNavRow(
+                        icon = Icons.Default.Info,
+                        title = stringResource(R.string.settings_about_title),
+                        subtitle = stringResource(R.string.settings_about_sub, versionName),
+                        onClick = { showAboutSheet = true }
+                    )
                 }
             }
         }
@@ -629,6 +666,24 @@ fun SettingsScreen(
             relayConfig = relayConfig,
             onUpdateRelay = onUpdateRelay,
             onDismiss = { showRelaySheet = false }
+        )
+    }
+
+    if (showQuietHoursSheet) {
+        QuietHoursSheet(
+            audioConfig = audioConfig,
+            onUpdateAudio = onUpdateAudio,
+            onDismiss = { showQuietHoursSheet = false }
+        )
+    }
+
+    if (showAboutSheet) {
+        AboutPrivacySheet(
+            onReplayOnboarding = {
+                showAboutSheet = false
+                onReplayOnboarding()
+            },
+            onDismiss = { showAboutSheet = false }
         )
     }
 }
@@ -1242,5 +1297,129 @@ private fun SwitchSettingRow(
             )
         }
         CleanSwitch(checked = checked, onCheckedChange = onCheckedChange)
+    }
+}
+
+@Composable
+private fun QuietHoursSheet(
+    audioConfig: AudioConfig,
+    onUpdateAudio: ((AudioConfig) -> AudioConfig) -> Unit,
+    onDismiss: () -> Unit
+) {
+    CleanBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.quiet_sheet_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+
+            SwitchSettingRow(
+                title = stringResource(R.string.quiet_enable_title),
+                subtitle = stringResource(R.string.quiet_enable_sub),
+                checked = audioConfig.quietHoursEnabled,
+                onCheckedChange = { checked -> onUpdateAudio { it.copy(quietHoursEnabled = checked) } }
+            )
+
+            if (audioConfig.quietHoursEnabled) {
+                TimeStepperRow(
+                    title = stringResource(R.string.quiet_start_label),
+                    hour = audioConfig.quietStartHour,
+                    minute = audioConfig.quietStartMinute,
+                    onChange = { h, m -> onUpdateAudio { it.copy(quietStartHour = h, quietStartMinute = m) } }
+                )
+                TimeStepperRow(
+                    title = stringResource(R.string.quiet_end_label),
+                    hour = audioConfig.quietEndHour,
+                    minute = audioConfig.quietEndMinute,
+                    onChange = { h, m -> onUpdateAudio { it.copy(quietEndHour = h, quietEndMinute = m) } }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TimeStepperRow(
+    title: String,
+    hour: Int,
+    minute: Int,
+    onChange: (Int, Int) -> Unit
+) {
+    CleanCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 14.dp) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                TextButton(onClick = { onChange((hour + 23) % 24, minute) }) { Text("-1h") }
+                Text(
+                    text = String.format("%02d:%02d", hour, minute),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                TextButton(onClick = { onChange((hour + 1) % 24, minute) }) { Text("+1h") }
+                TextButton(onClick = { onChange(hour, (minute + 15) % 60) }) { Text("+15m") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AboutPrivacySheet(
+    onReplayOnboarding: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    val versionName = remember(context) {
+        runCatching {
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName
+        }.getOrNull() ?: "2.0.0"
+    }
+    CleanBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.about_sheet_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = stringResource(R.string.settings_about_sub, versionName),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                text = stringResource(R.string.about_privacy_body),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Button(
+                onClick = onReplayOnboarding,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(stringResource(R.string.about_replay_onboarding), fontWeight = FontWeight.SemiBold)
+            }
+        }
     }
 }
