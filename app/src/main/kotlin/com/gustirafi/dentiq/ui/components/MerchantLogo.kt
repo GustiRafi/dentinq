@@ -44,9 +44,10 @@ fun MerchantLogo(
     }
 
     val initials = displayName.trim()
-        .split(Regex("""\s+"""))
+        .split(Regex("""[\s/]+"""))
+        .mapNotNull { part -> part.firstOrNull { it.isLetterOrDigit() }?.uppercaseChar() }
         .take(2)
-        .joinToString("") { it.take(1).uppercase() }
+        .joinToString("")
         .ifBlank { "AP" }
 
     Box(

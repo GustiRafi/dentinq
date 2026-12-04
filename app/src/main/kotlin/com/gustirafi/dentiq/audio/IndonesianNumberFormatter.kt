@@ -15,6 +15,14 @@ object IndonesianNumberFormatter {
 
     fun formatCurrencySpeech(amount: Long): String = "${toWords(amount)} rupiah"
 
+    fun formatSpokenMerchant(merchantName: String): String {
+        val beforeSlash = merchantName.substringBefore("/").trim()
+        val stripped = beforeSlash
+            .replace(Regex("""(?i)\s+(?:merchant|kasir|bisnis|business|partner|mobile)\b"""), "")
+            .trim()
+        return stripped.ifBlank { beforeSlash.ifBlank { "QRIS" } }
+    }
+
     fun buildAnnouncementText(
         template: String,
         merchantName: String,
@@ -22,7 +30,7 @@ object IndonesianNumberFormatter {
         fallbackBody: String = "",
         senderName: String = ""
     ): String {
-        val cleanMerchant = merchantName.trim().ifBlank { "QRIS" }
+        val cleanMerchant = formatSpokenMerchant(merchantName)
         val cleanSender = senderName.trim()
         return if (amount != null && amount > 0L) {
             var text = template
