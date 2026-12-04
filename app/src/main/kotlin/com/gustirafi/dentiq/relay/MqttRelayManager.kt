@@ -8,6 +8,8 @@ import android.net.NetworkRequest
 import android.util.Log
 import com.gustirafi.dentiq.audio.PaymentAnnouncer
 import com.gustirafi.dentiq.data.AppPreferencesRepository
+import com.gustirafi.dentiq.data.BranchChannel
+import com.gustirafi.dentiq.data.BranchRouter
 import com.gustirafi.dentiq.data.DeliveryStatus
 import com.gustirafi.dentiq.data.PaymentEvent
 import com.gustirafi.dentiq.data.RelayConfig
@@ -59,6 +61,9 @@ class MqttRelayManager(
 
     private val _connectedSpeakers = MutableStateFlow<Map<String, String>>(emptyMap())
     val connectedSpeakers: StateFlow<Map<String, String>> = _connectedSpeakers.asStateFlow()
+
+    private val _branchSpeakers = MutableStateFlow<Map<String, Map<String, String>>>(emptyMap())
+    val branchSpeakers: StateFlow<Map<String, Map<String, String>>> = _branchSpeakers.asStateFlow()
 
     private val _pairingRevokedEvents = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val pairingRevokedEvents: SharedFlow<Unit> = _pairingRevokedEvents.asSharedFlow()
@@ -112,6 +117,15 @@ class MqttRelayManager(
 
     suspend fun revokePairing(oldConfig: RelayConfig) = withContext(Dispatchers.IO) {
         if (!oldConfig.isPaired) return@withContext
+        revokeTarget(oldConfig.roomId, oldConfig.pin)
+    }
+
+    suspend fun revokeBranchPairing(branch: BranchChannel) = withContext(Dispatchers.IO) {
+        if (!branch.isPaired) return@withContext
+        revokeTarget(branch.roomId, branch.pin)
+    }
+
+    private suspend fun revokeTarget(roomId: String, pin: String) {
         connectMutex.withLock {
             val currentClient = client
             if (currentClient != null && currentClient.isConnected) {
@@ -122,12 +136,13 @@ class MqttRelayManager(
                     }.toString()
                     PayloadCrypto.encrypt(
                         plainJson = plain,
-                        roomId = oldConfig.roomId,
-                        pin = oldConfig.pin,
+                        roomId = roomId,
+                        pin = pin,
                         purpose = PayloadCrypto.PURPOSE_CONTROL
                     )
                 }.getOrNull() ?: return@withLock
 
+                val targetControlTopic = controlTopic(roomId, pin)
                 withTimeoutOrNull(1500L) {
                     suspendCancellableCoroutine<Unit> { cont ->
                         val msg = MqttMessage(envelope.toByteArray(StandardCharsets.UTF_8)).apply {
@@ -135,9 +150,9 @@ class MqttRelayManager(
                             isRetained = true
                         }
                         runCatching {
-                            currentClient.publish(controlTopic(oldConfig), msg, null, object : IMqttActionListener {
+                            currentClient.publish(targetControlTopic, msg, null, object : IMqttActionListener {
                                 override fun onSuccess(asyncActionToken: IMqttToken?) {
-                                    Log.d(TAG, "Published REVOKE to ${controlTopic(oldConfig)}")
+                                    Log.d(TAG, "Published REVOKE to $targetControlTopic")
                                     if (cont.isActive) cont.resume(Unit)
                                 }
 
@@ -157,10 +172,41 @@ class MqttRelayManager(
         }
     }
 
+    fun revokeBranchAndRefresh(branch: BranchChannel) {
+        scope.launch {
+            revokeBranchPairing(branch)
+            refreshBranchSubscriptions()
+        }
+    }
+
+    fun refreshBranchSubscriptions() {
+        scope.launch {
+            val currentClient = client
+            val activeIds = prefsRepo.branchChannels.value.mapTo(HashSet()) { it.id }
+            _branchSpeakers.value = _branchSpeakers.value.filterKeys { it in activeIds }
+            if (!shouldSubscribe && currentClient != null && currentClient.isConnected) {
+                subscribeAllBranchPresence(currentClient)
+            }
+        }
+    }
+
+    fun publishPaymentToBranch(event: PaymentEvent, branch: BranchChannel) {
+        scope.launch {
+            if (!branch.isPaired) return@launch
+            val tagged = event.copy(branchName = branch.name)
+            if (_connectionState.value !is RelayConnectionState.Connected) {
+                connectInternal(subscribeToPayments = false, forceReconnect = false)
+            }
+            sendEventToTarget(tagged, branch.roomId, branch.pin)
+        }
+    }
+
     fun publishPayment(event: PaymentEvent) {
         scope.launch {
             val config = prefsRepo.relayConfig.value
-            if (!config.isPaired) {
+            val matchedBranches = BranchRouter.resolveTargetBranches(event, prefsRepo.branchChannels.value)
+
+            if (matchedBranches.isEmpty() && !config.isPaired) {
                 historyStore.updateDeliveryStatus(event.eventId, DeliveryStatus.FAILED)
                 return@launch
             }
@@ -171,7 +217,22 @@ class MqttRelayManager(
                 return@launch
             }
 
-            sendSingleEvent(event, config)
+            if (matchedBranches.isNotEmpty()) {
+                val tagged = event.copy(branchName = matchedBranches.joinToString(", ") { it.name })
+                var anyOnlineSpeaker = false
+                matchedBranches.forEach { branch ->
+                    if (!_branchSpeakers.value[branch.id].isNullOrEmpty()) {
+                        anyOnlineSpeaker = true
+                    }
+                    sendEventToTarget(tagged, branch.roomId, branch.pin)
+                }
+                // Automatic offline fallback: if all target branch speakers are offline, announce locally on Owner phone
+                if (!anyOnlineSpeaker && !config.playLocalSoundInListenerMode && !event.isSimulation) {
+                    announcer.enqueuePayment(tagged)
+                }
+            } else {
+                sendEventToTarget(event, config.roomId, config.pin)
+            }
         }
     }
 
@@ -192,6 +253,7 @@ class MqttRelayManager(
                     publishSpeakerPresence(currentClient, config, activeClientId, online = true)
                 } else {
                     subscribeTopic(currentClient, presenceWildcardTopic(config))
+                    subscribeAllBranchPresence(currentClient)
                 }
                 flushPendingOutbound(config)
                 return@withLock
@@ -199,6 +261,7 @@ class MqttRelayManager(
 
             cleanupClientOnly(publishOfflinePresence = true)
             _connectedSpeakers.value = emptyMap()
+            _branchSpeakers.value = emptyMap()
             _connectionState.value = RelayConnectionState.Connecting
 
             val uri = config.brokerUri()
@@ -218,7 +281,9 @@ class MqttRelayManager(
                             publishSpeakerPresence(newClient, config, clientId, online = true)
                         } else {
                             _connectedSpeakers.value = emptyMap()
+                            _branchSpeakers.value = emptyMap()
                             subscribeTopic(newClient, presenceWildcardTopic(config))
+                            subscribeAllBranchPresence(newClient)
                         }
                         scope.launch { flushPendingOutbound(config) }
                     }
@@ -227,6 +292,7 @@ class MqttRelayManager(
                         if (client !== newClient) return
                         Log.w(TAG, "MQTT connection lost", cause)
                         _connectedSpeakers.value = emptyMap()
+                        _branchSpeakers.value = emptyMap()
                         if (isDesiredConnected) {
                             _connectionState.value = RelayConnectionState.Connecting
                         } else {
@@ -247,6 +313,15 @@ class MqttRelayManager(
                             }
                             shouldSubscribe && topic == paymentTopic(config) -> {
                                 handleIncomingMessage(message.payload, config)
+                            }
+                            !shouldSubscribe -> {
+                                val matchedBranch = prefsRepo.branchChannels.value.find { branch ->
+                                    branch.isPaired && topic.startsWith(presencePrefix(branch.roomId, branch.pin))
+                                }
+                                if (matchedBranch != null) {
+                                    val speakerId = topic.removePrefix(presencePrefix(matchedBranch.roomId, matchedBranch.pin))
+                                    handleBranchPresenceMessage(matchedBranch, speakerId, message.payload)
+                                }
                             }
                         }
                     }
@@ -437,7 +512,41 @@ class MqttRelayManager(
         }
     }
 
-    private fun sendSingleEvent(event: PaymentEvent, config: RelayConfig) {
+    private fun subscribeAllBranchPresence(mqttClient: MqttAsyncClient) {
+        prefsRepo.branchChannels.value
+            .filter { it.enabled && it.isPaired }
+            .forEach { branch ->
+                subscribeTopic(mqttClient, presenceWildcardTopic(branch.roomId, branch.pin))
+            }
+    }
+
+    private fun handleBranchPresenceMessage(branch: BranchChannel, speakerId: String, payloadBytes: ByteArray) {
+        if (speakerId.isBlank()) return
+        val currentAll = _branchSpeakers.value.toMutableMap()
+        val branchMap = (currentAll[branch.id] ?: emptyMap()).toMutableMap()
+        if (payloadBytes.isEmpty()) {
+            branchMap.remove(speakerId)
+            if (branchMap.isEmpty()) currentAll.remove(branch.id) else currentAll[branch.id] = branchMap
+            _branchSpeakers.value = currentAll
+            return
+        }
+        val name = runCatching {
+            val decrypted = PayloadCrypto.decrypt(
+                envelopeJson = String(payloadBytes, StandardCharsets.UTF_8),
+                roomId = branch.roomId,
+                pin = branch.pin,
+                purpose = PayloadCrypto.PURPOSE_PRESENCE
+            )
+            JSONObject(decrypted)
+                .optString("deviceName", "Speaker")
+                .ifBlank { "Speaker" }
+        }.getOrNull() ?: return
+        branchMap[speakerId] = name
+        currentAll[branch.id] = branchMap
+        _branchSpeakers.value = currentAll
+    }
+
+    private fun sendEventToTarget(event: PaymentEvent, roomId: String, pin: String) {
         val mqttClient = client
         if (mqttClient == null || !mqttClient.isConnected) {
             enqueueOutbound(event)
@@ -446,12 +555,12 @@ class MqttRelayManager(
 
         runCatching {
             val payloadJson = event.toJson().toString()
-            val encrypted = PayloadCrypto.encrypt(payloadJson, config.roomId, config.pin)
+            val encrypted = PayloadCrypto.encrypt(payloadJson, roomId, pin)
             val message = MqttMessage(encrypted.toByteArray(StandardCharsets.UTF_8)).apply {
                 qos = 1
                 isRetained = false
             }
-            mqttClient.publish(paymentTopic(config), message, null, object : IMqttActionListener {
+            mqttClient.publish(paymentTopic(roomId, pin), message, null, object : IMqttActionListener {
                 override fun onSuccess(asyncActionToken: IMqttToken?) {
                     historyStore.updateDeliveryStatus(event.eventId, DeliveryStatus.SENT)
                 }
@@ -480,13 +589,22 @@ class MqttRelayManager(
             pendingOutbound.clear()
             list
         }
-        toSend.forEach { sendSingleEvent(it, config) }
+        toSend.forEach { ev ->
+            val branches = BranchRouter.resolveTargetBranches(ev, prefsRepo.branchChannels.value)
+            if (branches.isNotEmpty()) {
+                val tagged = ev.copy(branchName = branches.joinToString(", ") { it.name })
+                branches.forEach { sendEventToTarget(tagged, it.roomId, it.pin) }
+            } else {
+                sendEventToTarget(ev, config.roomId, config.pin)
+            }
+        }
     }
 
     private suspend fun disconnectInternal(clearDesired: Boolean) = connectMutex.withLock {
         if (clearDesired) isDesiredConnected = false
         cleanupClientOnly(publishOfflinePresence = true)
         _connectedSpeakers.value = emptyMap()
+        _branchSpeakers.value = emptyMap()
         _connectionState.value = RelayConnectionState.Disconnected
     }
 
@@ -531,22 +649,26 @@ class MqttRelayManager(
         private const val MAX_MESSAGE_AGE_MS = 10 * 60 * 1000L
         private const val MAX_PENDING_OUTBOUND = 20
 
-        fun paymentTopic(config: RelayConfig): String {
-            val token = PayloadCrypto.deriveTopicToken(config.roomId, config.pin)
+        fun paymentTopic(config: RelayConfig): String = paymentTopic(config.roomId, config.pin)
+        fun paymentTopic(roomId: String, pin: String): String {
+            val token = PayloadCrypto.deriveTopicToken(roomId, pin)
             return "paysound/v2/$token/payments"
         }
 
-        fun controlTopic(config: RelayConfig): String {
-            val token = PayloadCrypto.deriveTopicToken(config.roomId, config.pin)
+        fun controlTopic(config: RelayConfig): String = controlTopic(config.roomId, config.pin)
+        fun controlTopic(roomId: String, pin: String): String {
+            val token = PayloadCrypto.deriveTopicToken(roomId, pin)
             return "paysound/v2/$token/control"
         }
 
-        fun presencePrefix(config: RelayConfig): String {
-            val token = PayloadCrypto.deriveTopicToken(config.roomId, config.pin)
+        fun presencePrefix(config: RelayConfig): String = presencePrefix(config.roomId, config.pin)
+        fun presencePrefix(roomId: String, pin: String): String {
+            val token = PayloadCrypto.deriveTopicToken(roomId, pin)
             return "paysound/v2/$token/presence/"
         }
 
         fun presenceWildcardTopic(config: RelayConfig): String = "${presencePrefix(config)}+"
+        fun presenceWildcardTopic(roomId: String, pin: String): String = "${presencePrefix(roomId, pin)}+"
         fun presenceTopic(config: RelayConfig, clientId: String): String = "${presencePrefix(config)}$clientId"
     }
 }

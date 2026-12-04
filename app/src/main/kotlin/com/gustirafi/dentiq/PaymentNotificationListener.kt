@@ -58,7 +58,15 @@ class PaymentNotificationListener : NotificationListenerService() {
                 app.announcer.enqueuePayment(event, matched.rule.customSpeechTemplate)
             }
             AppMode.LISTENER_ONLY -> {
-                val event = matched.event.copy(deliveryStatus = DeliveryStatus.PENDING)
+                val matchedBranches = com.gustirafi.dentiq.data.BranchRouter.resolveTargetBranches(
+                    matched.event,
+                    app.prefsRepo.branchChannels.value
+                )
+                val branchLabel = matchedBranches.joinToString(", ") { it.name }
+                val event = matched.event.copy(
+                    deliveryStatus = DeliveryStatus.PENDING,
+                    branchName = branchLabel
+                )
                 app.historyStore.add(event)
                 app.relayManager.publishPayment(event)
                 if (app.prefsRepo.relayConfig.value.playLocalSoundInListenerMode) {
