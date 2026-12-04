@@ -205,12 +205,14 @@ fun CleanCard(
 fun CleanSwitch(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
 ) {
     val isDark = LocalPaySoundExtraColors.current.isDark
     Switch(
         checked = checked,
         onCheckedChange = onCheckedChange,
+        enabled = enabled,
         modifier = modifier,
         colors = SwitchDefaults.colors(
             checkedThumbColor = if (isDark) Color(0xFF142404) else Color.White,
@@ -218,7 +220,12 @@ fun CleanSwitch(
             checkedBorderColor = Color.Transparent,
             uncheckedThumbColor = if (isDark) Color(0xFFD1D5DB) else Color.White,
             uncheckedTrackColor = if (isDark) Color(0xFF374151) else Color(0xFFD1D5DB),
-            uncheckedBorderColor = Color.Transparent
+            uncheckedBorderColor = Color.Transparent,
+            disabledCheckedThumbColor = if (isDark) Color(0xFF1F2937) else Color.White.copy(alpha = 0.7f),
+            disabledCheckedTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
+            disabledUncheckedThumbColor = if (isDark) Color(0xFF6B7280) else Color.White.copy(alpha = 0.75f),
+            disabledUncheckedTrackColor = if (isDark) Color(0xFF1F2937) else Color(0xFFE5E7EB),
+            disabledUncheckedBorderColor = Color.Transparent
         )
     )
 }

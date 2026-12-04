@@ -50,6 +50,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
@@ -359,6 +360,7 @@ private fun MerchantRuleRow(
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .clickable { onEdit() }
+            .alpha(if (isInstalled) 1f else 0.6f)
             .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -399,7 +401,12 @@ private fun MerchantRuleRow(
 
         CleanSwitch(
             checked = rule.enabled,
-            onCheckedChange = onToggle
+            enabled = isInstalled || rule.enabled,
+            onCheckedChange = { newValue ->
+                if (isInstalled || !newValue) {
+                    onToggle(newValue)
+                }
+            }
         )
     }
 }

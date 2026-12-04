@@ -438,6 +438,9 @@ fun HomeScreen(
                         }
                         val isPlayingThis = playbackState is PlaybackState.Playing &&
                             playbackState.eventId == ev.eventId
+                        val eventIcon = remember(ev.packageName) {
+                            InstalledAppsHelper.loadIconForPackages(context, listOf(ev.packageName))
+                        }
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -450,6 +453,7 @@ fun HomeScreen(
                             MerchantLogo(
                                 merchantId = ev.merchantId,
                                 displayName = ev.merchantName,
+                                iconBitmap = eventIcon,
                                 size = 42.dp,
                                 cornerRadius = 999.dp
                             )

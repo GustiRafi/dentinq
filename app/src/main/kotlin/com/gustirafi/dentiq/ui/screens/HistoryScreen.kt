@@ -37,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -46,6 +47,7 @@ import com.gustirafi.dentiq.R
 import com.gustirafi.dentiq.audio.PlaybackState
 import com.gustirafi.dentiq.data.DeliveryStatus
 import com.gustirafi.dentiq.data.PaymentEvent
+import com.gustirafi.dentiq.parser.InstalledAppsHelper
 import com.gustirafi.dentiq.parser.PaymentNotificationParser
 import com.gustirafi.dentiq.ui.components.MerchantLogo
 import com.gustirafi.dentiq.ui.theme.CleanDialog
@@ -263,6 +265,10 @@ private fun PaymentEventRow(
     onReplaySound: () -> Unit
 ) {
     val extraColors = LocalPaySoundExtraColors.current
+    val context = LocalContext.current
+    val eventIcon = remember(event.packageName) {
+        InstalledAppsHelper.loadIconForPackages(context, listOf(event.packageName))
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -279,6 +285,7 @@ private fun PaymentEventRow(
         MerchantLogo(
             merchantId = event.merchantId,
             displayName = event.merchantName,
+            iconBitmap = eventIcon,
             size = 42.dp,
             cornerRadius = 999.dp
         )
