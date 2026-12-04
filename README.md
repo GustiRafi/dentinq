@@ -2,11 +2,11 @@
 
 > **Payment has a sound.**
 
-Aplikasi Android ringan (~**2.7 MB** release APK) berbasis **Kotlin & Jetpack Compose** yang mendeteksi notifikasi pembayaran masuk (QRIS, E-Wallet, Mobile Banking, maupun aplikasi kasir kustom) secara real-time, lalu membunyikan nada bel (*chime*) dan membacakan nominal pembayaran melalui **Text-to-Speech (TTS)** — baik langsung di **1 HP** maupun melalui mode **Relay 2 HP terenkripsi** (HP Kasir/Listener → 1 atau lebih HP Speaker).
+Aplikasi Android ringan (**2.1 MB** release APK) berbasis **Kotlin & Jetpack Compose** yang mendeteksi notifikasi pembayaran masuk (QRIS, E-Wallet, Mobile Banking, maupun aplikasi kasir kustom) secara real-time, lalu membunyikan nada bel (*chime*) dan membacakan nominal pembayaran melalui **Text-to-Speech (TTS)** — baik langsung di **1 HP** maupun melalui mode **Relay 2 HP terenkripsi** (HP Kasir/Listener → 1 atau lebih HP Speaker).
 
 - **Application ID / Package**: `com.gustirafi.dentiq`
 - **Minimum SDK**: Android 8.0 (API 26) • **Target / Compile SDK**: Android 15 (API 35)
-- **Ukuran Release APK**: **~2.7 MB** (R8 minification + resource shrinking)
+- **Ukuran Release**: **2.1 MB** APK (`app-release.apk`) • **4.4 MB** AAB (`app-release.aab`, termasuk `proguard.map`)
 
 ---
 
@@ -17,8 +17,9 @@ Aplikasi Android ringan (~**2.7 MB** release APK) berbasis **Kotlin & Jetpack Co
 - **HP Listener / Kasir (`LISTENER_ONLY`)**: Membaca notifikasi pembayaran di HP kasir, mengenkripsi payload, lalu mengirimkannya ke HP Speaker via MQTT. Menampilkan kode `ROOM:PIN` (salin & QR Code), tombol **Kode Baru**, serta **jumlah & nama perangkat Speaker yang sedang terhubung secara real-time**.
 - **HP Speaker / Penerima (`SPEAKER_ONLY`)**: Berjalan sebagai *Foreground Service* (`mediaPlayback`) untuk menerima sinyal pembayaran tanpa perlu izin baca notifikasi. Langsung menampilkan input `ROOM:PIN` (kosong secara default), otomatis menyembunyikan input saat sudah terhubung dengan tombol **Ganti Kode**, serta menyembunyikan tab **Aplikasi** secara otomatis.
 
-### 2. Katalog Merchant Lengkap + Aplikasi Kustom
+### 2. Katalog Merchant Lengkap, Ikon Dinamis & Aplikasi Kustom
 - Mendukung **15+ preset E-Wallet & Bank Indonesia** (GoPay, DANA, OVO, ShopeePay, BCA, BRI, Mandiri, BNI, SeaBank, Bank Jago) ditambah **aplikasi kustom** apa pun yang terpasang di perangkat.
+- **Ikon Aplikasi Asli & Status Instalasi**: Otomatis memuat ikon dari aplikasi yang terpasang di perangkat (tanpa menyimpan aset logo merek pihak ketiga di APK). Aplikasi yang belum terpasang menampilkan fallback inisial, keterangan *"Belum terinstall"* berwarna merah, dan toggle nonaktif.
 - Saat pertama kali di-install, seluruh aplikasi dalam status **nonaktif secara default** sehingga pengguna bebas memilih aplikasi yang ingin didengarkan.
 - Perubahan di tab **Aplikasi** (toggle aktif/nonaktif, edit nama/aturan, tambah/hapus app kustom) langsung tersinkron secara real-time ke halaman **Beranda**.
 
@@ -30,18 +31,22 @@ Aplikasi Android ringan (~**2.7 MB** release APK) berbasis **Kotlin & Jetpack Co
 - Mendukung format nominal standar (`Rp 50.000`, `IDR 75,000.00`) maupun **nominal ringkas** (`50rb`, `50 ribu`, `25k`, `1,2jt`, `1.5 juta`) serta **ekstraksi nama pengirim (`{sender}`)** otomatis dari notifikasi (`dari`/`from`/`oleh`).
 - Filter kata kunci positif/negatif, filter notifikasi berjalan (*ongoing*), batas nominal minimum, jendela anti-duplikat (0–30 detik), serta fitur **Uji Parser** langsung di dialog editor aturan.
 
-### 4. Audio Bel, TTS, Toggle Play/Stop & Auto-Pause Media
-- **5 nada bel bawaan** (*Classic*, *Modern*, *Coin*, *Soft*, *Alert*) + dukungan **file audio kustom (MP3/WAV)** dari penyimpanan HP.
+### 4. Audio Bel, TTS, Jam Tenang & Hari Libur
+- **5 nada bel bawaan** (*Classic*, *Modern*, *Coin*, *Soft*, *Alert* dalam format `.m4a` AAC) + dukungan **file audio kustom (MP3/WAV/M4A)** dari penyimpanan HP.
 - Pengaturan karakter suara TTS, kecepatan bicara (*speech rate*), *pitch*, preset/template kalimat (`{merchant}`, `{amount}`, `{sender}` termasuk preset **Dengan Pengirim**), **Ulangi Pengumuman (1× / 2×)**, serta **Naikkan Volume Otomatis** (*auto boost volume*).
+- **Pelafalan Nama Merchant Cerdas**: Otomatis menyingkat nama merchant bergaris miring (mis. `GoPay Merchant / GoFood` → `GoPay Merchant`), sedangkan nama seperti `Bank Jago` tetap dibacakan utuh.
+- **Jam Tenang & Hari Libur**: Atur rentang jam bisu harian (mendukung lintas hari seperti `21:00–06:00` via Material 3 `TimePicker` dial/ketik) serta pilih **Hari Libur (Bisu Seharian)** (`Sen`–`Min`). Pembayaran masuk tetap tersimpan di Riwayat tanpa membunyikan suara.
 - **Auto Pause Musik & Video** (aktif secara default): menggunakan `AudioManager.AUDIOFOCUS_GAIN_TRANSIENT` agar pemutar musik/video (YouTube, Spotify, TikTok, dll.) otomatis jeda saat suara pembayaran berbunyi lalu lanjut kembali setelah selesai.
 - **Toggle Play / Stop** di seluruh kartu & tombol pemutar suara (Beranda, Riwayat, dan Pengaturan): klik saat diam untuk memutar, klik lagi saat sedang berbunyi untuk langsung berhenti.
 - Pelafalan angka Rupiah natural dalam Bahasa Indonesia lewat [IndonesianNumberFormatter.kt](app/src/main/kotlin/com/gustirafi/dentiq/audio/IndonesianNumberFormatter.kt).
 
-### 5. Riwayat Transaksi, Ketahanan OEM, Dark Mode & Multibahasa
-- **Riwayat Transaksi**: Ringkasan total pemasukan & jumlah transaksi harian, tampilan pengirim (`senderName`), pencarian transaksi, serta putar/hentikan ulang suara per transaksi.
-- **Ketahanan Latar Belakang (OEM Guard)**: Dilengkapi `ListenerGuardJob` (*JobScheduler* periodik tiap 15 menit yang memanggil `NotificationListenerService.requestRebind()`) dan `ListenerBootReceiver` (`BOOT_COMPLETED` & `MY_PACKAGE_REPLACED`) agar layanan tetap aktif setelah reboot/update atau di OEM agresif (Xiaomi, Oppo, Vivo, Samsung).
-- **Dark Mode & Light Mode**: Tema adaptif penuh (Hero Card, bottom sheet, dialog, status pill, system bar) dengan **toggle switch Mode Gelap** di Pengaturan (default mengikuti tema sistem).
-- **Multibahasa (i18n)**: Mendukung **Bahasa Indonesia**, **English**, dan **Ikuti Sistem** dengan pergantian bahasa instan tanpa restart aplikasi (termasuk seluruh bottom sheet, dialog, dan notifikasi foreground service).
+### 5. Riwayat GZIP, Export CSV/JSON, Backup Pindah HP & Onboarding
+- **Riwayat Transaksi Terkompresi (GZIP)**: Disimpan di `payment_history.json.gz` hingga **3.000 transaksi / retensi 60 hari**, dilengkapi filter tanggal (*Hari Ini*, *7 Hari Terakhir*, *Bulan Ini*, *Bulan Lalu*, *Semua*), pencarian, ringkasan pemasukan sesuai filter, konfirmasi hapus riwayat, serta putar/hentikan ulang suara.
+- **Export Laporan (CSV & JSON)**: Export riwayat transaksi terfilter melalui Android Storage Access Framework (`HistoryExporter.kt`).
+- **Backup & Pulihkan Lokal (`.dentiq`)**: Cadangkan seluruh pengaturan (aturan merchant + app kustom, audio, jam tenang & hari libur, filter, pairing relay, tema, bahasa) beserta riwayat transaksi ke satu file `.dentiq` terkompresi GZIP untuk dipindah saat ganti HP (`AppBackupManager.kt`).
+- **Onboarding 3 Langkah & Tentang/Privasi**: Panduan awal pilihan bahasa/mode & izin Akses Notifikasi saat pertama kali buka (dapat diputar ulang dari *Pengaturan → Tentang & Privasi*).
+- **Ketahanan Latar Belakang (OEM Guard)**: Dilengkapi `ListenerGuardJob` (*JobScheduler* periodik tiap 15 menit yang memanggil `NotificationListenerService.requestRebind()`) dan `ListenerBootReceiver` (`BOOT_COMPLETED` & `MY_PACKAGE_REPLACED`).
+- **Dark Mode, Light Mode & Multibahasa (i18n)**: Tema adaptif penuh serta pergantian bahasa instan (**Bahasa Indonesia**, **English**, **Ikuti Sistem**) tanpa restart aplikasi.
 
 ---
 
@@ -114,10 +119,11 @@ Seluruh aturan merchant bawaan berada di [MerchantCatalog.kt](app/src/main/kotli
 - **MQTT Client**: Eclipse Paho MQTTv3 (`1.2.5`)
 - **QR Code**: ZXing Core (`3.5.3`)
 - **Testing**: JUnit 4 + `org.json`
-- **Optimasi Ukuran APK ([app/build.gradle.kts](app/build.gradle.kts) & [app/proguard-rules.pro](app/proguard-rules.pro))**:
+- **Optimasi Ukuran & Aset ([app/build.gradle.kts](app/build.gradle.kts) & [app/proguard-rules.pro](app/proguard-rules.pro))**:
   - `isMinifyEnabled = true` & `isShrinkResources = true` pada build `release`
   - `resourceConfigurations += listOf("en", "in")` untuk membuang 80+ locale library tidak terpakai
-  - Hasil: **~2.7 MB** (turun ~86% dari debug APK ~19 MB)
+  - Konversi aset: `logo_dentinq.webp` (`7.9 KB`) & 5 audio chime `.m4a` AAC 96 kbps (`~50 KB` total)
+  - Hasil: **2.1 MB** release APK (turun dari debug APK ~19 MB) & **4.4 MB** release AAB (sudah termasuk `proguard.map`)
 
 ---
 
@@ -138,9 +144,11 @@ app/
     │   │   │   ├── IndonesianNumberFormatter.kt# Pelafalan nominal Rupiah Bahasa Indonesia
     │   │   │   └── PaymentAnnouncer.kt         # AudioFocus (auto-pause), Chime MediaPlayer, TTS, toggle play/stop
     │   │   ├── data/
+    │   │   │   ├── AppBackupManager.kt         # Export & restore backup lokal terkompresi GZIP (.dentiq)
     │   │   │   ├── AppModels.kt                # ThemeMode, AppLanguage, AppMode, AudioConfig, RelayConfig, dll.
     │   │   │   ├── AppPreferencesRepository.kt # SharedPreferences + StateFlow & 8-digit PIN generator
-    │   │   │   └── TransactionHistoryStore.kt  # Riwayat transaksi & statistik pemasukan harian
+    │   │   │   ├── HistoryExporter.kt          # Export riwayat transaksi ke CSV & JSON via SAF
+    │   │   │   └── TransactionHistoryStore.kt  # Riwayat GZIP (3.000 tx / 60 hari) & filter tanggal
     │   │   ├── parser/
     │   │   │   ├── InstalledAppsHelper.kt      # Daftar aplikasi terpasang & loader ikon
     │   │   │   ├── MerchantCatalog.kt          # Katalog aturan merchant bawaan (default nonaktif)
@@ -162,18 +170,21 @@ app/
     │   │       ├── screens/
     │   │       │   ├── HomeScreen.kt           # Beranda (Hero card, live listened apps, recent tx)
     │   │       │   ├── AppsScreen.kt           # Kelola merchant & aplikasi kustom
-    │   │       │   ├── HistoryScreen.kt        # Riwayat transaksi harian & play/stop replay
-    │   │       │   └── SettingsScreen.kt       # Tema, bahasa, audio, auto-pause media, filter, & relay
+    │   │       │   ├── HistoryScreen.kt        # Riwayat transaksi, filter tanggal, export CSV/JSON, & replay
+    │   │       │   ├── OnboardingScreen.kt     # Panduan setup awal 3 langkah
+    │   │       │   └── SettingsScreen.kt       # Tema, bahasa, audio, jam tenang & libur, backup, & tentang
     │   │       └── theme/
     │   │           └── PaySoundTheme.kt        # Light/Dark color scheme, ExtraColors, CleanBottomSheet
     │   └── res/
-    │       ├── drawable/                       # Logo dentinq, logo merchant, & ikon launcher
-    │       ├── raw/                            # 5 file audio chime (.wav)
+    │       ├── drawable/                       # Logo dentinq (.webp)
+    │       ├── raw/                            # 5 file audio chime (.m4a)
     │       ├── values/strings.xml              # Resource bahasa default (English)
     │       ├── values-in/strings.xml           # Resource Bahasa Indonesia
     │       └── values/themes.xml               # AppCompat DayNight NoActionBar theme
     └── test/kotlin/com/gustirafi/dentiq/
         ├── audio/IndonesianNumberFormatterTest.kt
+        ├── data/AppBackupManagerTest.kt
+        ├── data/HistoryAndQuietHoursTest.kt
         ├── parser/PaymentNotificationParserTest.kt
         └── relay/PayloadCryptoTest.kt
 ```
@@ -192,11 +203,13 @@ app/
 ./gradlew testDebugUnitTest
 ```
 
-### 2. Build Release APK Ringan (~2.7 MB, disarankan untuk real device)
+### 2. Build Release APK & App Bundle (AAB)
 ```bash
-./gradlew assembleRelease
+./gradlew assembleRelease bundleRelease
 ```
-Output: `app/build/outputs/apk/release/app-release.apk`
+Output:
+- APK (`2.1 MB`): `app/build/outputs/apk/release/app-release.apk`
+- AAB (`4.4 MB`): `app/build/outputs/bundle/release/app-release.aab`
 
 ### 3. Build Debug APK (untuk pengembangan)
 ```bash
