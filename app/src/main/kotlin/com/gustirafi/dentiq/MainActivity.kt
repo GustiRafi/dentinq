@@ -303,6 +303,8 @@ private fun PaySoundRootScreen(
     val availableVoices by app.announcer.availableVoices.collectAsState()
     val playbackState by app.announcer.playbackState.collectAsState()
     val speakerRunning by SpeakerRelayService.isRunning.collectAsState()
+    val listenerConnected by PaymentNotificationListener.isConnected.collectAsState()
+    val listenerDiagnostic by PaymentNotificationListener.diagnostic.collectAsState()
 
     var listenerGranted by remember { mutableStateOf(checkNotificationAccess()) }
     var postNotifGranted by remember { mutableStateOf(checkPostNotificationPermission()) }
@@ -351,8 +353,18 @@ private fun PaySoundRootScreen(
         app.historyStore.todayStats(events)
     }
 
+    val diagText = buildString {
+        append(if (listenerConnected) "Terhubung" else "Belum terhubung")
+        append(" • ${listenerDiagnostic.receivedCount} notif terbaca")
+        if (listenerDiagnostic.lastOutcome.isNotBlank()) {
+            append("\n${listenerDiagnostic.lastOutcome}")
+        }
+    }
+
     val health = SystemHealthState(
         notificationListenerGranted = listenerGranted,
+        listenerConnected = listenerConnected,
+        listenerDiagnosticText = diagText,
         postNotificationsGranted = postNotifGranted,
         batteryOptimizationIgnored = batteryIgnored,
         ttsStatus = ttsStatus,

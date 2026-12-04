@@ -88,6 +88,8 @@ import java.util.Locale
 
 data class SystemHealthState(
     val notificationListenerGranted: Boolean,
+    val listenerConnected: Boolean = true,
+    val listenerDiagnosticText: String? = null,
     val postNotificationsGranted: Boolean,
     val batteryOptimizationIgnored: Boolean,
     val ttsStatus: TtsStatus,
@@ -137,7 +139,7 @@ fun HomeScreen(
     }
     val timeFmt = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
 
-    val needsAttention = (mode != AppMode.SPEAKER_ONLY && !health.notificationListenerGranted) ||
+    val needsAttention = (mode != AppMode.SPEAKER_ONLY && (!health.notificationListenerGranted || !health.listenerConnected)) ||
         !health.postNotificationsGranted ||
         !health.batteryOptimizationIgnored ||
         (mode != AppMode.LISTENER_ONLY && health.ttsStatus !is TtsStatus.Ready)
@@ -222,8 +224,8 @@ fun HomeScreen(
             )
         }
 
-        // 3. Urgent Permission Banner (only if Notification Access is missing in Listener/1HP mode)
-        if (mode != AppMode.SPEAKER_ONLY && !health.notificationListenerGranted) {
+        // 3. Urgent Permission Banner (if Notification Access is missing or disconnected in Listener/1HP mode)
+        if (mode != AppMode.SPEAKER_ONLY && (!health.notificationListenerGranted || !health.listenerConnected)) {
             item {
                 CleanCard(
                     modifier = Modifier.fillMaxWidth(),
@@ -255,7 +257,11 @@ fun HomeScreen(
                                     color = MaterialTheme.colorScheme.onPrimaryContainer
                                 )
                                 Text(
-                                    text = stringResource(R.string.home_notif_access_inactive_desc),
+                                    text = if (!health.notificationListenerGranted) {
+                                        stringResource(R.string.home_notif_access_inactive_desc)
+                                    } else {
+                                        stringResource(R.string.health_notif_access_disconnected)
+                                    },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f)
                                 )
@@ -266,7 +272,14 @@ fun HomeScreen(
                             shape = RoundedCornerShape(10.dp),
                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
                         ) {
-                            Text(stringResource(R.string.action_enable), fontWeight = FontWeight.SemiBold)
+                            Text(
+                                if (!health.notificationListenerGranted) {
+                                    stringResource(R.string.action_enable)
+                                } else {
+                                    stringResource(R.string.action_configure)
+                                },
+                                fontWeight = FontWeight.SemiBold
+                            )
                         }
                     }
                 }
@@ -885,15 +898,24 @@ fun SystemHealthSheet(
             if (mode != AppMode.SPEAKER_ONLY) {
                 HealthItemRow(
                     title = stringResource(R.string.health_notif_access_title),
-                    subtitle = if (health.notificationListenerGranted) {
-                        stringResource(R.string.home_status_active)
-                    } else {
-                        stringResource(R.string.health_notif_access_missing)
+                    subtitle = when {
+                        !health.notificationListenerGranted -> stringResource(R.string.health_notif_access_missing)
+                        !health.listenerConnected -> stringResource(R.string.health_notif_access_disconnected)
+                        else -> stringResource(R.string.home_status_active)
                     },
-                    ok = health.notificationListenerGranted,
+                    ok = health.notificationListenerGranted && health.listenerConnected,
                     actionLabel = stringResource(R.string.action_configure),
                     onAction = onOpenNotificationListenerSettings
                 )
+                health.listenerDiagnosticText?.let { diag ->
+                    HealthItemRow(
+                        title = stringResource(R.string.health_listener_diag_title),
+                        subtitle = diag,
+                        ok = health.listenerConnected,
+                        actionLabel = stringResource(R.string.action_configure),
+                        onAction = onOpenNotificationListenerSettings
+                    )
+                }
             }
             HealthItemRow(
                 title = stringResource(R.string.health_post_notif_title),

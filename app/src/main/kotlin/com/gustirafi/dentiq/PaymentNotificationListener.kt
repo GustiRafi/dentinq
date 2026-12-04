@@ -61,7 +61,7 @@ class PaymentNotificationListener : NotificationListenerService() {
         val filterConfig = app.prefsRepo.filterConfig.value
         val relayConfig = app.prefsRepo.relayConfig.value
 
-        when (val result = app.parser.parse(
+        val result = app.parser.parse(
             packageName = sbn.packageName,
             title = title,
             text = text,
@@ -72,9 +72,33 @@ class PaymentNotificationListener : NotificationListenerService() {
             rules = rules,
             filterConfig = filterConfig,
             sourceDeviceName = relayConfig.deviceName
-        )) {
-            is ParseResult.Matched -> handleMatchedPayment(app, mode, result)
-            is ParseResult.Ignored -> Log.v(TAG, "Ignored ${sbn.packageName}: ${result.reason}")
+        )
+
+        val isEnabledPkg = rules.any { rule ->
+            rule.enabled && rule.packageNames.any { it.equals(sbn.packageName, ignoreCase = true) }
+        }
+        val nextCount = _diagnostic.value.receivedCount + 1
+        when (result) {
+            is ParseResult.Matched -> {
+                _diagnostic.value = ListenerDiagnostic(
+                    receivedCount = nextCount,
+                    lastPackage = sbn.packageName,
+                    lastOutcome = "OK: ${result.event.merchantName} ${result.event.formattedAmount}".trim()
+                )
+                handleMatchedPayment(app, mode, result)
+            }
+            is ParseResult.Ignored -> {
+                Log.v(TAG, "Ignored ${sbn.packageName}: ${result.reason}")
+                if (isEnabledPkg) {
+                    _diagnostic.value = ListenerDiagnostic(
+                        receivedCount = nextCount,
+                        lastPackage = sbn.packageName,
+                        lastOutcome = "Diabaikan (${sbn.packageName}): ${result.reason}"
+                    )
+                } else {
+                    _diagnostic.value = _diagnostic.value.copy(receivedCount = nextCount)
+                }
+            }
         }
     }
 
@@ -109,10 +133,19 @@ class PaymentNotificationListener : NotificationListenerService() {
         }
     }
 
+    data class ListenerDiagnostic(
+        val receivedCount: Int = 0,
+        val lastPackage: String = "",
+        val lastOutcome: String = ""
+    )
+
     companion object {
         private const val TAG = "PaySoundListener"
 
         private val _isConnected = MutableStateFlow(false)
         val isConnected: StateFlow<Boolean> = _isConnected.asStateFlow()
+
+        private val _diagnostic = MutableStateFlow(ListenerDiagnostic())
+        val diagnostic: StateFlow<ListenerDiagnostic> = _diagnostic.asStateFlow()
     }
 }

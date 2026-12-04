@@ -100,6 +100,8 @@
     <string name="health_title">Permissions &amp; System Status</string>
     <string name="health_notif_access_title">Notification Access</string>
     <string name="health_notif_access_missing">Required to read payment notifications.</string>
+    <string name="health_notif_access_disconnected">Permission enabled, but listener is disconnected. Toggle Notification Access off &amp; on.</string>
+    <string name="health_listener_diag_title">Listener Diagnostics</string>
     <string name="health_post_notif_title">Notification Permission</string>
     <string name="health_post_notif_missing">Required for the background Speaker service.</string>
     <string name="health_battery_title">Battery Optimization</string>
