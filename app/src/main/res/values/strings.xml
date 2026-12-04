@@ -347,4 +347,20 @@
     <string name="onboarding_notif_missing">Grant Notification Access</string>
     <string name="onboarding_step3_title">You\'re Ready!</string>
     <string name="onboarding_step3_desc">Activate your payment apps in the Apps tab, then press Test Sound on Home to verify audio.</string>
+
+    <!-- Backup & Restore -->
+    <string name="settings_backup_title">Backup &amp; Restore</string>
+    <string name="settings_backup_sub">Save or restore settings &amp; history</string>
+    <string name="backup_sheet_title">Backup &amp; Restore</string>
+    <string name="backup_sheet_desc">Back up all merchant rules, audio, relay pairing, and transaction history into a compact file to move to another device.</string>
+    <string name="backup_summary_stats">%1$d merchant rules • %2$d transactions</string>
+    <string name="backup_btn_create">Create Backup (.dentiq)</string>
+    <string name="backup_btn_restore">Restore from Backup</string>
+    <string name="backup_saved_toast">Backup saved successfully</string>
+    <string name="backup_save_error">Failed to save backup</string>
+    <string name="backup_invalid_file">Invalid or corrupted backup file</string>
+    <string name="backup_restore_confirm_title">Restore Backup?</string>
+    <string name="backup_restore_confirm_body">Backup from %1$s\n• %2$d merchant rules\n• %3$d transactions\n\nCurrent settings will be replaced and history will be merged.</string>
+    <string name="backup_restore_confirm_btn">Restore</string>
+    <string name="backup_restored_toast">Backup restored (%1$d merchants, %2$d new transactions)</string>
 </resources>

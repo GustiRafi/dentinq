@@ -39,10 +39,12 @@ import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.RecordVoiceOver
+import androidx.compose.material.icons.filled.SettingsBackupRestore
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material.icons.outlined.RecordVoiceOver
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -50,6 +52,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -118,7 +121,12 @@ fun SettingsScreen(
     onRequestPostNotificationPermission: () -> Unit,
     onOpenBatterySettings: () -> Unit,
     onOpenTtsSettings: () -> Unit,
-    onReplayOnboarding: () -> Unit
+    onReplayOnboarding: () -> Unit,
+    merchantCount: Int,
+    historyCount: Int,
+    onCreateBackupBytes: () -> ByteArray,
+    onParseBackupBytes: (ByteArray) -> Result<com.gustirafi.dentiq.data.BackupPayload>,
+    onApplyBackup: (com.gustirafi.dentiq.data.BackupPayload) -> com.gustirafi.dentiq.data.RestoreResult
 ) {
     val context = LocalContext.current
     val isDarkActive = LocalPaySoundExtraColors.current.isDark
@@ -129,7 +137,45 @@ fun SettingsScreen(
     var showRelaySheet by remember { mutableStateOf(false) }
     var showLanguageSheet by remember { mutableStateOf(false) }
     var showQuietHoursSheet by remember { mutableStateOf(false) }
+    var showBackupSheet by remember { mutableStateOf(false) }
     var showAboutSheet by remember { mutableStateOf(false) }
+    var pendingRestorePayload by remember { mutableStateOf<com.gustirafi.dentiq.data.BackupPayload?>(null) }
+
+    val createBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/octet-stream")
+    ) { uri ->
+        if (uri != null) {
+            val saved = runCatching {
+                val bytes = onCreateBackupBytes()
+                context.contentResolver.openOutputStream(uri)?.use { out ->
+                    out.write(bytes)
+                } ?: error("Null output stream")
+            }.isSuccess
+            Toast.makeText(
+                context,
+                context.getString(if (saved) R.string.backup_saved_toast else R.string.backup_save_error),
+                Toast.LENGTH_SHORT
+            ).show()
+            if (saved) showBackupSheet = false
+        }
+    }
+
+    val openBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            val parsed = runCatching {
+                val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                    ?: error("Null input stream")
+                onParseBackupBytes(bytes).getOrThrow()
+            }
+            parsed.onSuccess { payload ->
+                pendingRestorePayload = payload
+            }.onFailure {
+                Toast.makeText(context, context.getString(R.string.backup_invalid_file), Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
 
     val customAudioPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -581,7 +627,17 @@ fun SettingsScreen(
 
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
 
-                    // Row 5: About & Privacy
+                    // Row 5: Backup & Restore
+                    SettingsNavRow(
+                        icon = Icons.Default.SettingsBackupRestore,
+                        title = stringResource(R.string.settings_backup_title),
+                        subtitle = stringResource(R.string.settings_backup_sub),
+                        onClick = { showBackupSheet = true }
+                    )
+
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+
+                    // Row 6: About & Privacy
                     val versionName = remember(context) {
                         runCatching {
                             context.packageManager.getPackageInfo(context.packageName, 0).versionName
@@ -674,6 +730,68 @@ fun SettingsScreen(
             audioConfig = audioConfig,
             onUpdateAudio = onUpdateAudio,
             onDismiss = { showQuietHoursSheet = false }
+        )
+    }
+
+    if (showBackupSheet) {
+        BackupRestoreSheet(
+            merchantCount = merchantCount,
+            historyCount = historyCount,
+            onCreateBackup = {
+                val stamp = java.text.SimpleDateFormat("yyyyMMdd_HHmm", java.util.Locale.US)
+                    .format(java.util.Date())
+                createBackupLauncher.launch("dentinq_backup_$stamp.dentiq")
+            },
+            onChooseRestoreFile = {
+                openBackupLauncher.launch(arrayOf("*/*"))
+            },
+            onDismiss = { showBackupSheet = false }
+        )
+    }
+
+    pendingRestorePayload?.let { payload ->
+        val formattedDate = remember(payload.exportedAt) {
+            java.text.SimpleDateFormat("dd MMM yyyy, HH:mm", java.util.Locale.getDefault())
+                .format(java.util.Date(payload.exportedAt))
+        }
+        AlertDialog(
+            onDismissRequest = { pendingRestorePayload = null },
+            title = { Text(stringResource(R.string.backup_restore_confirm_title)) },
+            text = {
+                Text(
+                    stringResource(
+                        R.string.backup_restore_confirm_body,
+                        formattedDate,
+                        payload.merchantRules.size,
+                        payload.historyEvents.size
+                    )
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val result = onApplyBackup(payload)
+                        pendingRestorePayload = null
+                        showBackupSheet = false
+                        Toast.makeText(
+                            context,
+                            context.getString(
+                                R.string.backup_restored_toast,
+                                result.merchantCount,
+                                result.addedHistoryCount
+                            ),
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                ) {
+                    Text(stringResource(R.string.backup_restore_confirm_btn))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingRestorePayload = null }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
         )
     }
 
@@ -1419,6 +1537,63 @@ private fun AboutPrivacySheet(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(stringResource(R.string.about_replay_onboarding), fontWeight = FontWeight.SemiBold)
+            }
+        }
+    }
+}
+
+@Composable
+private fun BackupRestoreSheet(
+    merchantCount: Int,
+    historyCount: Int,
+    onCreateBackup: () -> Unit,
+    onChooseRestoreFile: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    CleanBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.backup_sheet_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = stringResource(R.string.backup_sheet_desc),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = stringResource(R.string.backup_summary_stats, merchantCount, historyCount),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                )
+            }
+            Button(
+                onClick = onCreateBackup,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(stringResource(R.string.backup_btn_create), fontWeight = FontWeight.SemiBold)
+            }
+            OutlinedButton(
+                onClick = onChooseRestoreFile,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(stringResource(R.string.backup_btn_restore), fontWeight = FontWeight.SemiBold)
             }
         }
     }

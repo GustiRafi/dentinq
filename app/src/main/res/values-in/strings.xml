@@ -347,4 +347,20 @@
     <string name="onboarding_notif_missing">Aktifkan Akses Notifikasi</string>
     <string name="onboarding_step3_title">Siap Digunakan!</string>
     <string name="onboarding_step3_desc">Aktifkan aplikasi pembayaran di tab Aplikasi, lalu tekan Test Suara di Beranda untuk mencoba.</string>
+
+    <!-- Backup & Restore -->
+    <string name="settings_backup_title">Backup &amp; Pulihkan</string>
+    <string name="settings_backup_sub">Simpan atau pulihkan pengaturan &amp; riwayat</string>
+    <string name="backup_sheet_title">Backup &amp; Pulihkan</string>
+    <string name="backup_sheet_desc">Cadangkan semua aturan merchant, audio, pairing relay, dan riwayat transaksi ke satu file ringkas untuk dipindah ke HP lain.</string>
+    <string name="backup_summary_stats">%1$d aturan merchant • %2$d transaksi</string>
+    <string name="backup_btn_create">Buat Backup (.dentiq)</string>
+    <string name="backup_btn_restore">Pulihkan dari Backup</string>
+    <string name="backup_saved_toast">Backup berhasil disimpan</string>
+    <string name="backup_save_error">Gagal menyimpan backup</string>
+    <string name="backup_invalid_file">File backup tidak valid atau rusak</string>
+    <string name="backup_restore_confirm_title">Pulihkan Backup?</string>
+    <string name="backup_restore_confirm_body">Backup tanggal %1$s\n• %2$d aturan merchant\n• %3$d transaksi\n\nPengaturan saat ini akan diganti dan riwayat akan digabungkan.</string>
+    <string name="backup_restore_confirm_btn">Pulihkan</string>
+    <string name="backup_restored_toast">Backup dipulihkan (%1$d merchant, %2$d transaksi baru)</string>
 </resources>

@@ -505,7 +505,18 @@ private fun PaySoundRootScreen(
                     },
                     onOpenBatterySettings = openBatterySettings,
                     onOpenTtsSettings = openTtsSettings,
-                    onReplayOnboarding = { app.prefsRepo.setOnboardingCompleted(false) }
+                    onReplayOnboarding = { app.prefsRepo.setOnboardingCompleted(false) },
+                    merchantCount = rules.size,
+                    historyCount = events.size,
+                    onCreateBackupBytes = {
+                        com.gustirafi.dentiq.data.AppBackupManager.createBackupBytes(app.prefsRepo, app.historyStore)
+                    },
+                    onParseBackupBytes = { bytes ->
+                        com.gustirafi.dentiq.data.AppBackupManager.parseBackupBytes(bytes)
+                    },
+                    onApplyBackup = { payload ->
+                        com.gustirafi.dentiq.data.AppBackupManager.restoreBackup(payload, app.prefsRepo, app.historyStore)
+                    }
                 )
             }
         }
