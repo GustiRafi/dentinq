@@ -1,24 +1,34 @@
 package com.gustirafi.dentiq.ui.screens
 
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
+import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.DeleteSweep
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.TableChart
 import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -46,10 +56,15 @@ import androidx.compose.ui.unit.sp
 import com.gustirafi.dentiq.R
 import com.gustirafi.dentiq.audio.PlaybackState
 import com.gustirafi.dentiq.data.DeliveryStatus
+import com.gustirafi.dentiq.data.HistoryDateFilter
+import com.gustirafi.dentiq.data.HistoryExporter
 import com.gustirafi.dentiq.data.PaymentEvent
+import com.gustirafi.dentiq.data.TransactionHistoryStore
 import com.gustirafi.dentiq.parser.InstalledAppsHelper
 import com.gustirafi.dentiq.parser.PaymentNotificationParser
 import com.gustirafi.dentiq.ui.components.MerchantLogo
+import com.gustirafi.dentiq.ui.theme.CleanBottomSheet
+import com.gustirafi.dentiq.ui.theme.CleanCard
 import com.gustirafi.dentiq.ui.theme.CleanDialog
 import com.gustirafi.dentiq.ui.theme.EmptyStateView
 import com.gustirafi.dentiq.ui.theme.LocalPaySoundExtraColors
@@ -66,17 +81,58 @@ fun HistoryScreen(
     onReplaySound: (PaymentEvent) -> Unit,
     onClearHistory: () -> Unit
 ) {
+    val context = LocalContext.current
     val extraColors = LocalPaySoundExtraColors.current
     var txQuery by remember { mutableStateOf("") }
+    var dateFilter by remember { mutableStateOf(HistoryDateFilter.ALL) }
     var showClearConfirm by remember { mutableStateOf(false) }
-    val timeFmt = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
+    var showExportSheet by remember { mutableStateOf(false) }
+    val timeFmt = remember { SimpleDateFormat("dd MMM HH:mm", Locale.getDefault()) }
 
-    val filteredEvents = remember(events, txQuery) {
-        if (txQuery.isBlank()) events
-        else events.filter {
+    val dateFilteredEvents = remember(events, dateFilter) {
+        TransactionHistoryStore.filterByDateRange(events, dateFilter)
+    }
+    val filteredEvents = remember(dateFilteredEvents, txQuery) {
+        if (txQuery.isBlank()) dateFilteredEvents
+        else dateFilteredEvents.filter {
             it.merchantName.contains(txQuery, ignoreCase = true) ||
                 it.formattedAmount.contains(txQuery, ignoreCase = true) ||
+                it.senderName.contains(txQuery, ignoreCase = true) ||
                 it.rawText.contains(txQuery, ignoreCase = true)
+        }
+    }
+
+    val csvLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/csv")
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                val csv = HistoryExporter.toCsv(filteredEvents)
+                context.contentResolver.openOutputStream(uri)?.use { out ->
+                    out.write(csv.toByteArray(Charsets.UTF_8))
+                } ?: error("Cannot open output stream")
+            }.onSuccess {
+                Toast.makeText(context, context.getString(R.string.history_export_success), Toast.LENGTH_SHORT).show()
+            }.onFailure {
+                Toast.makeText(context, context.getString(R.string.history_export_failed), Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    val jsonLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                val json = HistoryExporter.toJson(filteredEvents)
+                context.contentResolver.openOutputStream(uri)?.use { out ->
+                    out.write(json.toByteArray(Charsets.UTF_8))
+                } ?: error("Cannot open output stream")
+            }.onSuccess {
+                Toast.makeText(context, context.getString(R.string.history_export_success), Toast.LENGTH_SHORT).show()
+            }.onFailure {
+                Toast.makeText(context, context.getString(R.string.history_export_failed), Toast.LENGTH_SHORT).show()
+            }
         }
     }
 
@@ -87,7 +143,7 @@ fun HistoryScreen(
             .padding(top = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Header + Clear pill
+        // Header + Export & Clear pills
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -99,34 +155,70 @@ fun HistoryScreen(
                 fontWeight = FontWeight.ExtraBold
             )
             if (events.isNotEmpty()) {
-                Surface(
-                    onClick = { showClearConfirm = true },
-                    shape = RoundedCornerShape(999.dp),
-                    color = extraColors.errorColor.copy(alpha = 0.14f)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Surface(
+                        onClick = { showExportSheet = true },
+                        shape = RoundedCornerShape(999.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.DeleteSweep,
-                            contentDescription = null,
-                            tint = extraColors.errorColor,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Text(
-                            text = stringResource(R.string.action_delete),
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            color = extraColors.errorColor
-                        )
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Download,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = stringResource(R.string.history_export_button),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        }
+                    }
+
+                    Surface(
+                        onClick = { showClearConfirm = true },
+                        shape = RoundedCornerShape(999.dp),
+                        color = extraColors.errorColor.copy(alpha = 0.14f)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.DeleteSweep,
+                                contentDescription = null,
+                                tint = extraColors.errorColor,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = stringResource(R.string.action_delete),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = extraColors.errorColor
+                            )
+                        }
                     }
                 }
             }
         }
 
-        // Today Total Summary Banner
+        // Summary Banner (reflects selected date filter if not TODAY/ALL, or Today's Total)
+        val bannerCount = if (dateFilter == HistoryDateFilter.ALL) todayCount else filteredEvents.count { !it.isSimulation }
+        val bannerTotal = if (dateFilter == HistoryDateFilter.ALL) todayTotalAmount else filteredEvents.filter { !it.isSimulation }.sumOf { it.amount ?: 0L }
+        val bannerLabel = when (dateFilter) {
+            HistoryDateFilter.ALL, HistoryDateFilter.TODAY -> stringResource(R.string.history_today_total)
+            HistoryDateFilter.LAST_7_DAYS -> stringResource(R.string.history_filter_7d)
+            HistoryDateFilter.THIS_MONTH -> stringResource(R.string.history_filter_this_month)
+            HistoryDateFilter.LAST_MONTH -> stringResource(R.string.history_filter_last_month)
+        }
+
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp),
@@ -141,13 +233,13 @@ fun HistoryScreen(
             ) {
                 Column {
                     Text(
-                        text = stringResource(R.string.history_today_total),
+                        text = bannerLabel,
                         style = MaterialTheme.typography.labelSmall,
                         color = extraColors.positiveAmount,
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        text = PaymentNotificationParser.formatRupiah(todayTotalAmount),
+                        text = PaymentNotificationParser.formatRupiah(bannerTotal),
                         fontSize = 22.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -158,7 +250,7 @@ fun HistoryScreen(
                     color = MaterialTheme.colorScheme.secondaryContainer
                 ) {
                     Text(
-                        text = stringResource(R.string.history_today_incoming, todayCount),
+                        text = stringResource(R.string.history_today_incoming, bannerCount),
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
@@ -173,6 +265,35 @@ fun HistoryScreen(
             onValueChange = { txQuery = it },
             placeholder = stringResource(R.string.history_search_tx)
         )
+
+        // Date Filter Chips
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            listOf(
+                HistoryDateFilter.ALL to R.string.history_filter_all,
+                HistoryDateFilter.TODAY to R.string.history_filter_today,
+                HistoryDateFilter.LAST_7_DAYS to R.string.history_filter_7d,
+                HistoryDateFilter.THIS_MONTH to R.string.history_filter_this_month,
+                HistoryDateFilter.LAST_MONTH to R.string.history_filter_last_month
+            ).forEach { (option, labelRes) ->
+                val selected = dateFilter == option
+                Surface(
+                    onClick = { dateFilter = option },
+                    shape = RoundedCornerShape(999.dp),
+                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
+                ) {
+                    Text(
+                        text = stringResource(labelRes),
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                        color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
+        }
 
         if (filteredEvents.isEmpty()) {
             EmptyStateView(
@@ -195,15 +316,6 @@ fun HistoryScreen(
                 contentPadding = PaddingValues(bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                item {
-                    Text(
-                        text = stringResource(R.string.history_section_today),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(top = 2.dp, bottom = 2.dp)
-                    )
-                }
                 items(filteredEvents, key = { it.eventId }) { event ->
                     val isPlayingThis = playbackState is PlaybackState.Playing &&
                         playbackState.eventId == event.eventId
@@ -253,6 +365,74 @@ fun HistoryScreen(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+        }
+    }
+
+    if (showExportSheet) {
+        val stamp = remember { SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).format(Date()) }
+        CleanBottomSheet(onDismissRequest = { showExportSheet = false }) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.history_export_sheet_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = stringResource(R.string.history_export_sheet_desc, filteredEvents.size),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                CleanCard(
+                    onClick = {
+                        showExportSheet = false
+                        csvLauncher.launch("dentinq_report_$stamp.csv")
+                    },
+                    cornerRadius = 14.dp
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Icon(Icons.Default.TableChart, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Text(
+                            text = stringResource(R.string.history_export_csv),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+                CleanCard(
+                    onClick = {
+                        showExportSheet = false
+                        jsonLauncher.launch("dentinq_backup_$stamp.json")
+                    },
+                    cornerRadius = 14.dp
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Icon(Icons.Default.Code, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Text(
+                            text = stringResource(R.string.history_export_json),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+            }
         }
     }
 }
