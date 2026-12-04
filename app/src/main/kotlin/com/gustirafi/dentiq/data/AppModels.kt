@@ -232,7 +232,12 @@ data class AudioConfig(
     val overrideVolume: Boolean = false,
     val targetVolumePercent: Int = 85,
     val pauseOtherMedia: Boolean = true,
-    val repeatCount: Int = 1
+    val repeatCount: Int = 1,
+    val quietHoursEnabled: Boolean = false,
+    val quietStartHour: Int = 22,
+    val quietStartMinute: Int = 0,
+    val quietEndHour: Int = 6,
+    val quietEndMinute: Int = 0
 ) {
     companion object {
         const val DEFAULT_TEMPLATE = "Pembayaran {merchant} sebesar {amount} telah diterima"

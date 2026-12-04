@@ -31,6 +31,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.Calendar
 import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicInteger
@@ -117,6 +118,10 @@ class PaymentAnnouncer(
 
     fun enqueuePayment(event: PaymentEvent, customTemplate: String? = null) {
         val config = prefsRepo.audioConfig.value
+        if (!event.isSimulation && isWithinQuietHoursNow(config)) {
+            Log.d(TAG, "Skipped sound for ${event.eventId} during quiet hours")
+            return
+        }
         val template = customTemplate?.takeIf { it.isNotBlank() } ?: config.speechTemplate
         val text = IndonesianNumberFormatter.buildAnnouncementText(
             template = template,
@@ -566,5 +571,28 @@ class PaymentAnnouncer(
 
     companion object {
         private const val TAG = "PaymentAnnouncer"
+
+        fun isWithinQuietHoursNow(config: AudioConfig): Boolean {
+            if (!config.quietHoursEnabled) return false
+            val cal = Calendar.getInstance()
+            return isWithinQuietHours(
+                config = config,
+                hour = cal.get(Calendar.HOUR_OF_DAY),
+                minute = cal.get(Calendar.MINUTE)
+            )
+        }
+
+        fun isWithinQuietHours(config: AudioConfig, hour: Int, minute: Int): Boolean {
+            if (!config.quietHoursEnabled) return false
+            val nowMins = hour * 60 + minute
+            val startMins = config.quietStartHour * 60 + config.quietStartMinute
+            val endMins = config.quietEndHour * 60 + config.quietEndMinute
+            if (startMins == endMins) return true
+            return if (startMins < endMins) {
+                nowMins in startMins until endMins
+            } else {
+                nowMins >= startMins || nowMins < endMins
+            }
+        }
     }
 }
