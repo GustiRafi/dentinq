@@ -678,7 +678,7 @@ fun SettingsScreen(
                     val versionName = remember(context) {
                         runCatching {
                             context.packageManager.getPackageInfo(context.packageName, 0).versionName
-                        }.getOrNull() ?: "2.0.0"
+                        }.getOrNull() ?: "1.0.0"
                     }
                     SettingsNavRow(
                         icon = Icons.Default.Info,
