@@ -134,7 +134,8 @@ data class PaymentEvent(
     val sourceDeviceName: String = "",
     val senderName: String = "",
     val deliveryStatus: DeliveryStatus = DeliveryStatus.LOCAL_ONLY,
-    val isSimulation: Boolean = false
+    val isSimulation: Boolean = false,
+    val branchName: String = ""
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("eventId", eventId)
@@ -150,6 +151,7 @@ data class PaymentEvent(
         put("senderName", senderName)
         put("deliveryStatus", deliveryStatus.name)
         put("isSimulation", isSimulation)
+        if (branchName.isNotBlank()) put("branchName", branchName)
     }
 
     companion object {
@@ -167,8 +169,63 @@ data class PaymentEvent(
             senderName = obj.optString("senderName", ""),
             deliveryStatus = DeliveryStatus.entries.find { it.name == obj.optString("deliveryStatus") }
                 ?: DeliveryStatus.LOCAL_ONLY,
-            isSimulation = obj.optBoolean("isSimulation", false)
+            isSimulation = obj.optBoolean("isSimulation", false),
+            branchName = obj.optString("branchName", "")
         )
+    }
+}
+
+data class BranchChannel(
+    val id: String = "br_${UUID.randomUUID().toString().take(8)}",
+    val name: String,
+    val roomId: String,
+    val pin: String,
+    val keywords: List<String> = emptyList(),
+    val merchantRuleIds: List<String> = emptyList(),
+    val enabled: Boolean = true
+) {
+    val isPaired: Boolean get() = roomId.isNotBlank() && pin.isNotBlank()
+    val pairingCode: String get() = if (isPaired) "$roomId:$pin" else ""
+
+    fun toJson(): JSONObject = JSONObject().apply {
+        put("id", id)
+        put("name", name)
+        put("roomId", roomId)
+        put("pin", pin)
+        put("keywords", JSONArray(keywords))
+        put("merchantRuleIds", JSONArray(merchantRuleIds))
+        put("enabled", enabled)
+    }
+
+    companion object {
+        fun fromJson(obj: JSONObject): BranchChannel = BranchChannel(
+            id = obj.optString("id", "br_${UUID.randomUUID().toString().take(8)}"),
+            name = obj.optString("name", "Cabang").ifBlank { "Cabang" },
+            roomId = obj.optString("roomId", ""),
+            pin = obj.optString("pin", ""),
+            keywords = obj.optJSONArray("keywords").toStringList(),
+            merchantRuleIds = obj.optJSONArray("merchantRuleIds").toStringList(),
+            enabled = obj.optBoolean("enabled", true)
+        )
+    }
+}
+
+object BranchRouter {
+    fun resolveTargetBranches(
+        event: PaymentEvent,
+        branches: List<BranchChannel>
+    ): List<BranchChannel> {
+        val active = branches.filter { it.enabled && it.isPaired }
+        if (active.isEmpty()) return emptyList()
+        val haystack = "${event.rawTitle} ${event.rawText} ${event.merchantName} ${event.senderName}".lowercase()
+        return active.filter { branch ->
+            val kwMatch = branch.keywords.any { kw ->
+                val clean = kw.trim().lowercase()
+                clean.isNotBlank() && haystack.contains(clean)
+            }
+            val appMatch = event.merchantId in branch.merchantRuleIds
+            kwMatch || appMatch
+        }
     }
 }
 

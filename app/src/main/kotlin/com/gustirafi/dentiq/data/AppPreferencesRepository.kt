@@ -42,6 +42,65 @@ class AppPreferencesRepository(context: Context) {
     private val _onboardingCompleted = MutableStateFlow(prefs.getBoolean(KEY_ONBOARDING_COMPLETED, false))
     val onboardingCompleted: StateFlow<Boolean> = _onboardingCompleted.asStateFlow()
 
+    private val _branchChannels = MutableStateFlow(loadBranchChannels())
+    val branchChannels: StateFlow<List<BranchChannel>> = _branchChannels.asStateFlow()
+
+    fun addBranchChannel(
+        name: String,
+        keywords: List<String>,
+        merchantRuleIds: List<String>
+    ): BranchChannel {
+        val (roomId, pin) = createRandomPairing()
+        val branch = BranchChannel(
+            name = name.trim().ifBlank { "Cabang ${_branchChannels.value.size + 1}" },
+            roomId = roomId,
+            pin = pin,
+            keywords = keywords.map { it.trim() }.filter { it.isNotBlank() },
+            merchantRuleIds = merchantRuleIds.distinct(),
+            enabled = true
+        )
+        saveBranchChannels(_branchChannels.value + branch)
+        return branch
+    }
+
+    fun updateBranchChannel(updated: BranchChannel) {
+        val next = _branchChannels.value.map { if (it.id == updated.id) updated else it }
+        saveBranchChannels(next)
+    }
+
+    fun regenerateBranchPairing(branchId: String): Pair<BranchChannel, BranchChannel>? {
+        val old = _branchChannels.value.find { it.id == branchId } ?: return null
+        val (roomId, pin) = createRandomPairing()
+        val updated = old.copy(roomId = roomId, pin = pin)
+        saveBranchChannels(_branchChannels.value.map { if (it.id == branchId) updated else it })
+        return old to updated
+    }
+
+    fun removeBranchChannel(branchId: String): BranchChannel? {
+        val removed = _branchChannels.value.find { it.id == branchId } ?: return null
+        saveBranchChannels(_branchChannels.value.filterNot { it.id == branchId })
+        return removed
+    }
+
+    private fun saveBranchChannels(list: List<BranchChannel>) {
+        val arr = JSONArray()
+        list.forEach { arr.put(it.toJson()) }
+        prefs.edit().putString(KEY_BRANCH_CHANNELS, arr.toString()).apply()
+        _branchChannels.value = list
+    }
+
+    private fun loadBranchChannels(): List<BranchChannel> {
+        val raw = prefs.getString(KEY_BRANCH_CHANNELS, null) ?: return emptyList()
+        return runCatching {
+            val arr = JSONArray(raw)
+            buildList(arr.length()) {
+                for (i in 0 until arr.length()) {
+                    add(BranchChannel.fromJson(arr.getJSONObject(i)))
+                }
+            }
+        }.getOrElse { emptyList() }
+    }
+
     fun setOnboardingCompleted(completed: Boolean = true) {
         prefs.edit().putBoolean(KEY_ONBOARDING_COMPLETED, completed).apply()
         _onboardingCompleted.value = completed
@@ -205,7 +264,8 @@ class AppPreferencesRepository(context: Context) {
         merchantRules: List<MerchantRule>,
         relayConfig: RelayConfig,
         audioConfig: AudioConfig,
-        filterConfig: FilterConfig
+        filterConfig: FilterConfig,
+        branchChannels: List<BranchChannel> = emptyList()
     ): Int {
         val defaults = MerchantCatalog.defaultRules()
         val restoredById = merchantRules.associateBy { it.id }
@@ -214,6 +274,7 @@ class AppPreferencesRepository(context: Context) {
         val finalRules = mergedDefaults + customRules
 
         val rulesArray = JSONArray().apply { finalRules.forEach { put(it.toJson()) } }
+        val branchesArray = JSONArray().apply { branchChannels.forEach { put(it.toJson()) } }
 
         prefs.edit()
             .putString(KEY_APP_MODE, appMode.name)
@@ -221,6 +282,7 @@ class AppPreferencesRepository(context: Context) {
             .putString(KEY_APP_LANGUAGE, appLanguage.tag)
             .putBoolean(KEY_ONBOARDING_COMPLETED, onboardingCompleted)
             .putString(KEY_MERCHANT_RULES, rulesArray.toString())
+            .putString(KEY_BRANCH_CHANNELS, branchesArray.toString())
             .putString(KEY_ROOM_ID, relayConfig.roomId)
             .putString(KEY_PIN, relayConfig.pin)
             .putString(KEY_DEVICE_NAME, relayConfig.deviceName)
@@ -262,6 +324,7 @@ class AppPreferencesRepository(context: Context) {
         _relayConfig.value = relayConfig
         _audioConfig.value = audioConfig
         _filterConfig.value = filterConfig
+        _branchChannels.value = branchChannels
         return finalRules.size
     }
 
@@ -425,5 +488,6 @@ class AppPreferencesRepository(context: Context) {
         private const val KEY_MIN_AMOUNT = "filter_min_amount"
         private const val KEY_DEDUP_SECONDS = "filter_dedup_seconds"
         private const val KEY_IGNORE_ONGOING = "filter_ignore_ongoing"
+        private const val KEY_BRANCH_CHANNELS = "branch_channels"
     }
 }

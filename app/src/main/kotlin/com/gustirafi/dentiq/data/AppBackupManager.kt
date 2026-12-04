@@ -19,7 +19,8 @@ data class BackupPayload(
     val relayConfig: RelayConfig,
     val audioConfig: AudioConfig,
     val filterConfig: FilterConfig,
-    val historyEvents: List<PaymentEvent>
+    val historyEvents: List<PaymentEvent>,
+    val branchChannels: List<BranchChannel> = emptyList()
 )
 
 data class RestoreResult(
@@ -47,7 +48,8 @@ object AppBackupManager {
             relayConfig = prefs.relayConfig.value,
             audioConfig = prefs.audioConfig.value,
             filterConfig = prefs.filterConfig.value,
-            historyEvents = history.events.value
+            historyEvents = history.events.value,
+            branchChannels = prefs.branchChannels.value
         )
         return encodeBackupBytes(payload)
     }
@@ -65,6 +67,7 @@ object AppBackupManager {
             put("audioConfig", audioConfigToJson(payload.audioConfig))
             put("filterConfig", filterConfigToJson(payload.filterConfig))
             put("historyEvents", JSONArray().apply { payload.historyEvents.forEach { put(it.toJson()) } })
+            put("branchChannels", JSONArray().apply { payload.branchChannels.forEach { put(it.toJson()) } })
         }
         val rawBytes = root.toString().toByteArray(StandardCharsets.UTF_8)
         return ByteArrayOutputStream().use { bos ->
@@ -113,6 +116,13 @@ object AppBackupManager {
             }
         }
 
+        val branchesArr = root.optJSONArray("branchChannels") ?: JSONArray()
+        val branchChannels = buildList(branchesArr.length()) {
+            for (i in 0 until branchesArr.length()) {
+                add(BranchChannel.fromJson(branchesArr.getJSONObject(i)))
+            }
+        }
+
         BackupPayload(
             schemaVersion = version,
             exportedAt = exportedAt,
@@ -124,7 +134,8 @@ object AppBackupManager {
             relayConfig = relayConfig,
             audioConfig = audioConfig,
             filterConfig = filterConfig,
-            historyEvents = historyEvents
+            historyEvents = historyEvents,
+            branchChannels = branchChannels
         )
     }
 
@@ -141,7 +152,8 @@ object AppBackupManager {
             merchantRules = payload.merchantRules,
             relayConfig = payload.relayConfig,
             audioConfig = payload.audioConfig,
-            filterConfig = payload.filterConfig
+            filterConfig = payload.filterConfig,
+            branchChannels = payload.branchChannels
         )
         val addedHistoryCount = history.mergeEvents(payload.historyEvents)
         return RestoreResult(

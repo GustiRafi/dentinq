@@ -81,7 +81,17 @@ class AppBackupManagerTest {
             relayConfig = relay,
             audioConfig = audio,
             filterConfig = filter,
-            historyEvents = listOf(event)
+            historyEvents = listOf(event),
+            branchChannels = listOf(
+                BranchChannel(
+                    id = "br-1",
+                    name = "Cabang Sudirman",
+                    roomId = "PS-SUD123",
+                    pin = "12345678",
+                    keywords = listOf("Sudirman"),
+                    merchantRuleIds = listOf("gopay_merchant")
+                )
+            )
         )
 
         val bytes = AppBackupManager.encodeBackupBytes(payload)
@@ -101,6 +111,8 @@ class AppBackupManagerTest {
         assertEquals(filter, parsed.filterConfig)
         assertEquals(1, parsed.historyEvents.size)
         assertEquals(25000L, parsed.historyEvents.first().amount)
+        assertEquals(1, parsed.branchChannels.size)
+        assertEquals("Cabang Sudirman", parsed.branchChannels.first().name)
     }
 
     @Test
