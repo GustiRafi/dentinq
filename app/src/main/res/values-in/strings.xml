@@ -26,15 +26,15 @@
     <string name="action_copy_and_close">Salin &amp; Tutup</string>
 
     <!-- App Modes -->
-    <string name="mode_single_title">1 HP (Listener + Speaker)</string>
+    <string name="mode_single_title">1 HP (Langsung Bunyi)</string>
     <string name="mode_single_short">1 HP</string>
-    <string name="mode_single_desc">Mendeteksi notifikasi pembayaran dan langsung membunyikan suara di HP ini.</string>
-    <string name="mode_listener_title">HP Listener (Kasir)</string>
-    <string name="mode_listener_short">Listener</string>
-    <string name="mode_listener_desc">Mendeteksi notifikasi pembayaran di HP ini lalu mengirim sinyal terenkripsi ke HP Speaker.</string>
-    <string name="mode_speaker_title">HP Speaker (Penerima)</string>
+    <string name="mode_single_desc">Cocok jika pakai 1 HP saja: baca notifikasi bayar dan langsung bunyi di HP ini.</string>
+    <string name="mode_listener_title">HP Kasir (Pengirim)</string>
+    <string name="mode_listener_short">Kasir</string>
+    <string name="mode_listener_desc">HP ini membaca notifikasi bayar, lalu mengirim suaranya ke HP Speaker lain.</string>
+    <string name="mode_speaker_title">HP Speaker (Pengeras Suara)</string>
     <string name="mode_speaker_short">Speaker</string>
-    <string name="mode_speaker_desc">Menerima sinyal pembayaran dari HP Listener via internet dan membunyikan suara tanpa perlu baca notifikasi.</string>
+    <string name="mode_speaker_desc">Ditaruh di meja kasir/dapur untuk membunyikan suara pembayaran dari HP Kasir.</string>
 
     <!-- Merchant Categories -->
     <string name="category_ewallet">E-Wallet</string>
@@ -42,12 +42,12 @@
     <string name="category_custom">Aplikasi Kustom</string>
 
     <!-- Filter Modes -->
-    <string name="filter_mode_strict_label">Pembayaran Masuk Ketat</string>
-    <string name="filter_mode_strict_desc">Harus cocok kata kunci pembayaran masuk, tidak mengandung kata promo/keluar, dan ada nominal.</string>
-    <string name="filter_mode_amount_label">Semua Nominal (Abaikan Promo)</string>
-    <string name="filter_mode_amount_desc">Membaca notifikasi apa pun yang memiliki nominal uang dan tidak mengandung kata negatif.</string>
-    <string name="filter_mode_all_label">Semua Notifikasi App</string>
-    <string name="filter_mode_all_desc">Membaca seluruh notifikasi dari aplikasi ini (cocok untuk app kasir khusus).</string>
+    <string name="filter_mode_strict_label">Hanya Uang Masuk (Disarankan)</string>
+    <string name="filter_mode_strict_desc">Hanya berbunyi jika ada kata uang masuk dan nominal. Promo &amp; uang keluar diabaikan.</string>
+    <string name="filter_mode_amount_label">Semua yang Ada Nominal</string>
+    <string name="filter_mode_amount_desc">Berbunyi untuk notifikasi apa pun yang ada nominal rupiahnya (kecuali kata promo/keluar).</string>
+    <string name="filter_mode_all_label">Semua Notifikasi Aplikasi</string>
+    <string name="filter_mode_all_desc">Semua notifikasi dari aplikasi ini akan dibacakan (cocok untuk aplikasi kasir khusus).</string>
 
     <!-- Chime Options -->
     <string name="chime_classic_label">Bel Klasik</string>
@@ -83,14 +83,14 @@
     <string name="home_status_connecting">Konek...</string>
     <string name="home_status_disconnected">Terputus</string>
     <string name="home_transactions_count">%1$d Transaksi</string>
-    <string name="home_notif_access_inactive_title">Akses Notifikasi Belum Aktif</string>
-    <string name="home_notif_access_inactive_desc">Aktifkan agar pembayaran masuk terbaca.</string>
-    <string name="home_listened_apps_title">Aplikasi Didengarkan (%1$d)</string>
-    <string name="home_listened_apps_empty">Belum ada merchant aktif. Ketuk \'Lihat semua\' untuk mengaktifkan.</string>
-    <string name="home_single_merchant_active">%1$s • Aktif didengarkan</string>
-    <string name="home_add_merchant_cd">Tambah merchant</string>
+    <string name="home_notif_access_inactive_title">Izin Baca Notifikasi Belum Aktif</string>
+    <string name="home_notif_access_inactive_desc">Aktifkan izin ini agar pembayaran masuk bisa langsung dibacakan.</string>
+    <string name="home_listened_apps_title">Aplikasi Dipantau (%1$d)</string>
+    <string name="home_listened_apps_empty">Belum ada aplikasi yang dinyalakan. Ketuk \'Lihat semua\' untuk memilih GoPay, DANA, atau bank Anda.</string>
+    <string name="home_single_merchant_active">%1$s • Sedang dipantau</string>
+    <string name="home_add_merchant_cd">Tambah aplikasi</string>
     <string name="home_recent_payments">Pembayaran Terbaru</string>
-    <string name="home_recent_payments_empty">Belum ada transaksi. Tekan \'Simulasi\' di atas untuk mencoba suara.</string>
+    <string name="home_recent_payments_empty">Belum ada transaksi. Tekan \'Simulasi\' di atas untuk dengar contoh suaranya.</string>
     <string name="home_status_spoken">Dibacakan</string>
     <string name="home_pick_mode_title">Pilih Mode Perangkat</string>
     <string name="home_stop_speaker_service">Hentikan Layanan Speaker</string>
@@ -131,15 +131,15 @@
     <string name="apps_picker_search">Cari nama aplikasi atau package...</string>
     <string name="apps_picker_empty_subtitle">Tidak ada aplikasi yang cocok dengan pencarian \'%1$s\'.</string>
     <string name="apps_editor_title">Atur %1$s</string>
-    <string name="apps_editor_merchant_name">Nama Merchant di Suara</string>
-    <string name="apps_editor_packages">Package Name (pisah koma)</string>
-    <string name="apps_editor_filter_mode">Mode Filter Notifikasi</string>
-    <string name="apps_editor_positive_kw">Kata Kunci Masuk (pisah koma)</string>
-    <string name="apps_editor_negative_kw">Kata Kunci Diabaikan (pisah koma)</string>
-    <string name="apps_editor_sample_notif">Uji Teks Notifikasi</string>
+    <string name="apps_editor_merchant_name">Nama yang Dibacakan</string>
+    <string name="apps_editor_packages">ID Aplikasi (pisah koma)</string>
+    <string name="apps_editor_filter_mode">Cara Membaca Notifikasi</string>
+    <string name="apps_editor_positive_kw">Kata Wajib Ada (pisah koma)</string>
+    <string name="apps_editor_negative_kw">Kata yang Diabaikan (pisah koma)</string>
+    <string name="apps_editor_sample_notif">Tes Contoh Teks Notifikasi</string>
     <string name="apps_editor_sample_default">Pembayaran QRIS sebesar Rp 35.000 telah diterima</string>
-    <string name="apps_editor_test_parser">Uji Parser</string>
-    <string name="apps_editor_matched">COCOK: %1$s • %2$s</string>
+    <string name="apps_editor_test_parser">Cek Hasil Baca</string>
+    <string name="apps_editor_matched">TERBACA: %1$s • %2$s</string>
     <string name="apps_editor_ignored">DIABAIKAN: %1$s</string>
 
     <!-- History Screen -->
@@ -157,11 +157,11 @@
     <string name="history_filter_this_month">Bulan Ini</string>
     <string name="history_filter_last_month">Bulan Lalu</string>
     <string name="history_filter_all">Semua</string>
-    <string name="history_export_button">Ekspor</string>
-    <string name="history_export_sheet_title">Ekspor Transaksi</string>
-    <string name="history_export_sheet_desc">Ekspor %1$d transaksi sesuai filter ke file.</string>
-    <string name="history_export_csv">Ekspor ke CSV (Excel / Sheets)</string>
-    <string name="history_export_json">Ekspor ke JSON (Backup)</string>
+    <string name="history_export_button">Simpan Laporan</string>
+    <string name="history_export_sheet_title">Simpan Laporan Transaksi</string>
+    <string name="history_export_sheet_desc">Simpan %1$d transaksi yang tampil ke file.</string>
+    <string name="history_export_csv">Simpan untuk Excel / Sheets (.csv)</string>
+    <string name="history_export_json">Simpan Data Mentah (.json)</string>
     <string name="history_export_success">Laporan berhasil diekspor</string>
     <string name="history_export_failed">Gagal mengekspor laporan</string>
     <string name="history_clear_confirm_title">Hapus Semua Riwayat?</string>
@@ -185,19 +185,19 @@
     <string name="settings_audio_card">Audio &amp; Suara</string>
     <string name="settings_chime_on">Bel Aktif</string>
     <string name="settings_chime_off">Bel Mati</string>
-    <string name="settings_tts_row_title">Suara TTS Indonesia</string>
-    <string name="settings_tts_disabled_sub">Suara TTS dimatikan • Ketuk untuk atur</string>
-    <string name="settings_tts_default_sub">id-ID Standard • Ketuk untuk ubah</string>
+    <string name="settings_tts_row_title">Suara Pembaca Nominal</string>
+    <string name="settings_tts_disabled_sub">Suara pembaca dimatikan • Ketuk untuk atur</string>
+    <string name="settings_tts_default_sub">Suara Standar • Ketuk untuk ubah gaya</string>
     <string name="settings_play_voice_cd">Putar Suara</string>
     <string name="settings_speech_rate">Kecepatan Bicara</string>
-    <string name="settings_filter_system_card">Filter &amp; Sistem</string>
-    <string name="settings_ignore_promo_title">Abaikan Notifikasi Promo</string>
+    <string name="settings_filter_system_card">Filter, Jadwal &amp; Data</string>
+    <string name="settings_ignore_promo_title">Filter Promo &amp; Bunyi Ganda</string>
     <string name="settings_min_amount_sub">Min. nominal %1$s</string>
-    <string name="settings_dedup_sub">Anti-duplikat %1$dd • Ketuk untuk atur</string>
-    <string name="settings_permissions_title">Izin &amp; Optimasi Baterai</string>
+    <string name="settings_dedup_sub">Cegah bunyi ganda %1$dd • Ketuk untuk atur</string>
+    <string name="settings_permissions_title">Izin Aplikasi &amp; Baterai</string>
     <string name="settings_permissions_all_ok">Semua izin aktif</string>
     <string name="settings_permissions_needs_attention">Ada izin yang perlu perhatian</string>
-    <string name="settings_relay_title">Relay 2 HP (MQTT)</string>
+    <string name="settings_relay_title">Sambungkan 2 HP</string>
     <string name="settings_relay_connected">Terhubung • %1$s</string>
     <string name="settings_relay_connecting">Menghubungkan • %1$s</string>
     <string name="settings_relay_disconnected">Room %1$s • %2$s</string>
@@ -207,15 +207,15 @@
     <string name="settings_custom_chime_selected">Nada bel kustom dipilih</string>
 
     <!-- Voice Settings Sheet -->
-    <string name="voice_sheet_title">Pengaturan Suara &amp; Kalimat</string>
-    <string name="voice_enable_tts_title">Aktifkan Suara TTS</string>
-    <string name="voice_enable_tts_sub">Bacakan nama merchant dan nominal pembayaran.</string>
-    <string name="voice_custom_chime_title">File Bel Kustom (MP3 / WAV)</string>
+    <string name="voice_sheet_title">Atur Suara &amp; Kalimat</string>
+    <string name="voice_enable_tts_title">Bacakan Nominal dengan Suara</string>
+    <string name="voice_enable_tts_sub">Sebutkan nama aplikasi dan nominal uang yang masuk.</string>
+    <string name="voice_custom_chime_title">File Bel Kustom (MP3 / WAV / M4A)</string>
     <string name="voice_custom_chime_set">File terpasang • Ketuk untuk ganti</string>
     <string name="voice_custom_chime_pick">Pilih dari penyimpanan HP</string>
-    <string name="voice_characters_title">Karakter Suara TTS (%1$d)</string>
+    <string name="voice_characters_title">Pilih Jenis Suara (%1$d)</string>
     <string name="voice_download_voices">Unduh Suara</string>
-    <string name="voice_default_empty">Menggunakan suara default Bahasa Indonesia perangkat.</string>
+    <string name="voice_default_empty">Menggunakan suara bawaan Bahasa Indonesia di HP Anda.</string>
     <string name="voice_preview_cd">Coba Suara</string>
     <string name="voice_speech_style">Gaya Kalimat</string>
     <string name="voice_preset_formal">Formal</string>
@@ -223,32 +223,32 @@
     <string name="voice_preset_friendly">Ramah</string>
     <string name="voice_preset_amount_only">Nominal Saja</string>
     <string name="voice_preset_with_sender">Dengan Pengirim</string>
-    <string name="voice_template_label">Template Kalimat</string>
-    <string name="voice_template_hint">Gunakan {merchant}, {amount}, dan {sender}</string>
+    <string name="voice_template_label">Kalimat yang Dibacakan</string>
+    <string name="voice_template_hint">Tips: pakai {merchant}, {amount}, dan {sender}</string>
     <string name="voice_repeat_title">Ulangi Pengumuman</string>
     <string name="voice_repeat_sub">Bacakan setiap pembayaran masuk 1 kali atau 2 kali.</string>
     <string name="voice_repeat_1x">1x</string>
     <string name="voice_repeat_2x">2x</string>
-    <string name="voice_pitch_label">Nada Suara (Pitch): %1$s</string>
+    <string name="voice_pitch_label">Tinggi-Rendah Suara: %1$s</string>
     <string name="voice_auto_volume_title">Naikkan Volume Otomatis</string>
     <string name="voice_auto_volume_sub">Pastikan volume media minimal %1$d%% saat berbunyi.</string>
     <string name="voice_pause_media_title">Jeda Musik &amp; Video Otomatis</string>
     <string name="voice_pause_media_sub">Otomatis menjeda musik atau video yang sedang diputar saat suara pembayaran berbunyi, lalu melanjutkannya lagi.</string>
 
     <!-- Filter Settings Sheet -->
-    <string name="filter_sheet_title">Filter Notifikasi &amp; Anti-Duplikat</string>
-    <string name="filter_ongoing_title">Abaikan Notifikasi Berjalan</string>
-    <string name="filter_ongoing_sub">Mencegah notifikasi ongoing/persisten terbaca sebagai transaksi.</string>
-    <string name="filter_min_amount_label">Minimal Nominal (Rp)</string>
-    <string name="filter_dedup_window">Jendela Anti-Duplikat: %1$d detik</string>
+    <string name="filter_sheet_title">Filter &amp; Cegah Bunyi Ganda</string>
+    <string name="filter_ongoing_title">Abaikan Notifikasi Menetap</string>
+    <string name="filter_ongoing_sub">Mencegah notifikasi yang terus menempel di layar (seperti status aktif) terbaca sebagai transaksi.</string>
+    <string name="filter_min_amount_label">Nominal Minimal yang Dibunyikan (Rp)</string>
+    <string name="filter_dedup_window">Jeda Cegah Bunyi Ganda: %1$d detik</string>
 
     <!-- Relay Broker Sheet -->
-    <string name="relay_sheet_title">Relay 2 HP &amp; Broker MQTT</string>
-    <string name="relay_device_name">Nama Perangkat Ini</string>
-    <string name="relay_local_sound_title">Bunyikan Juga di HP Listener</string>
-    <string name="relay_local_sound_sub">Saat mode HP Listener aktif, tetap putar suara lokal selain mengirim ke HP Speaker.</string>
-    <string name="relay_custom_broker_title">Gunakan Broker MQTT Kustom</string>
-    <string name="relay_custom_broker_sub">Default memakai broker.emqx.io (TLS) dengan enkripsi AES-256-GCM.</string>
+    <string name="relay_sheet_title">Pengaturan Sambung 2 HP</string>
+    <string name="relay_device_name">Nama HP Ini</string>
+    <string name="relay_local_sound_title">Bunyi Juga di HP Kasir</string>
+    <string name="relay_local_sound_sub">Selain mengirim ke HP Speaker, HP Kasir juga ikut membunyikan suara.</string>
+    <string name="relay_custom_broker_title">Gunakan Server Sendiri (Khusus Teknis)</string>
+    <string name="relay_custom_broker_sub">Biarkan mati untuk memakai server bawaan yang sudah aman &amp; terenkripsi.</string>
     <string name="relay_broker_host">Host Broker</string>
     <string name="relay_broker_port">Port</string>
     <string name="relay_broker_tls">TLS</string>
@@ -261,11 +261,11 @@
     <string name="relay_status_connecting">Menghubungkan</string>
     <string name="relay_status_disconnected">Terputus</string>
     <string name="relay_status_error">Gangguan</string>
-    <string name="pairing_title">Pairing 2 HP</string>
-    <string name="pairing_sub_speaker">Masukkan kode pairing dari HP Listener</string>
-    <string name="pairing_sub_speaker_connected">Terhubung ke HP Listener • Siap membunyikan suara</string>
-    <string name="pairing_sub_listener">Bagikan kode ini ke HP Speaker</string>
-    <string name="pairing_room_pin_label">KODE ROOM : PIN</string>
+    <string name="pairing_title">Sambungkan 2 HP</string>
+    <string name="pairing_sub_speaker">Masukkan kode dari HP Kasir untuk mulai menerima suara</string>
+    <string name="pairing_sub_speaker_connected">Tersambung ke HP Kasir • Siap berbunyi</string>
+    <string name="pairing_sub_listener">Masukkan kode ini di HP Speaker Anda</string>
+    <string name="pairing_room_pin_label">KODE SAMBUNG (ROOM : PIN)</string>
     <string name="pairing_copy_cd">Salin Kode</string>
     <string name="pairing_code_copied">Kode pairing disalin</string>
     <string name="pairing_qr_cd">QR Code</string>
@@ -340,10 +340,10 @@
 
     <!-- About & Privacy -->
     <string name="settings_about_title">Tentang &amp; Privasi</string>
-    <string name="settings_about_sub">Versi %1$s • Lokal &amp; terenkripsi E2E</string>
+    <string name="settings_about_sub">Versi %1$s • Data aman di HP Anda</string>
     <string name="about_sheet_title">Tentang dentinq &amp; Privasi</string>
-    <string name="about_privacy_body">dentinq membaca notifikasi pembayaran secara lokal di perangkat Anda hanya untuk membacakan nominal masuk. Tidak ada data notifikasi yang dikirim ke server analitik.\n\nPada mode Relay 2 HP, data transaksi dienkripsi end-to-end (PBKDF2 + AES-256-GCM) dengan Room ID &amp; PIN Anda.</string>
-    <string name="about_replay_onboarding">Lihat Panduan Setup</string>
+    <string name="about_privacy_body">dentinq membaca notifikasi pembayaran hanya di HP Anda untuk membacakan nominal masuk. Tidak ada data transaksi yang dikirim ke server kami.\n\nJika Anda memakai fitur Sambung 2 HP, data transaksi dikunci otomatis (enkripsi) dengan kode ROOM &amp; PIN Anda.</string>
+    <string name="about_replay_onboarding">Lihat Panduan Awal</string>
 
     <!-- Onboarding -->
     <string name="onboarding_skip">Lewati</string>
@@ -351,19 +351,19 @@
     <string name="onboarding_finish">Mulai Pakai dentinq</string>
     <string name="onboarding_step_label">Langkah %1$d dari 3</string>
     <string name="onboarding_step1_title">Selamat Datang di dentinq</string>
-    <string name="onboarding_step1_desc">Pilih bahasa dan mode perangkat sesuai kebutuhan kasir Anda.</string>
-    <string name="onboarding_step2_title">Izin Akses Notifikasi</string>
-    <string name="onboarding_step2_desc">Aktifkan Akses Notifikasi agar dentinq bisa mendeteksi pembayaran masuk secara lokal. Data tidak dikirim keluar kecuali Anda memakai Relay 2 HP.</string>
-    <string name="onboarding_notif_granted">Akses Notifikasi Sudah Aktif</string>
-    <string name="onboarding_notif_missing">Aktifkan Akses Notifikasi</string>
+    <string name="onboarding_step1_desc">Pilih bahasa dan cara pakai dentinq sesuai kebutuhan toko Anda.</string>
+    <string name="onboarding_step2_title">Izin Baca Notifikasi</string>
+    <string name="onboarding_step2_desc">Izinkan dentinq membaca notifikasi agar pembayaran masuk bisa langsung dibacakan. Aman, data tetap di HP Anda.</string>
+    <string name="onboarding_notif_granted">Izin Baca Notifikasi Sudah Aktif</string>
+    <string name="onboarding_notif_missing">Aktifkan Izin Baca Notifikasi</string>
     <string name="onboarding_step3_title">Siap Digunakan!</string>
-    <string name="onboarding_step3_desc">Aktifkan aplikasi pembayaran di tab Aplikasi, lalu tekan Test Suara di Beranda untuk mencoba.</string>
+    <string name="onboarding_step3_desc">Nyalakan aplikasi pembayaran Anda di menu Aplikasi, lalu tekan Test Suara di Beranda.</string>
 
     <!-- Backup & Restore -->
-    <string name="settings_backup_title">Backup &amp; Pulihkan</string>
+    <string name="settings_backup_title">Backup &amp; Pindah HP</string>
     <string name="settings_backup_sub">Simpan atau pulihkan pengaturan &amp; riwayat</string>
-    <string name="backup_sheet_title">Backup &amp; Pulihkan</string>
-    <string name="backup_sheet_desc">Cadangkan semua aturan merchant, audio, pairing relay, dan riwayat transaksi ke satu file ringkas untuk dipindah ke HP lain.</string>
+    <string name="backup_sheet_title">Backup &amp; Pindah HP</string>
+    <string name="backup_sheet_desc">Simpan semua daftar aplikasi, suara, jadwal libur, dan riwayat transaksi ke 1 file (.dentiq) supaya mudah dipindah saat ganti HP.</string>
     <string name="backup_summary_stats">%1$d aturan merchant • %2$d transaksi</string>
     <string name="backup_btn_create">Buat Backup (.dentiq)</string>
     <string name="backup_btn_restore">Pulihkan dari Backup</string>

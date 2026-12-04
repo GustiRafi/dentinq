@@ -26,15 +26,15 @@
     <string name="action_copy_and_close">Copy &amp; Close</string>
 
     <!-- App Modes -->
-    <string name="mode_single_title">1 Phone (Listener + Speaker)</string>
+    <string name="mode_single_title">1 Phone (All-in-One)</string>
     <string name="mode_single_short">1 Phone</string>
-    <string name="mode_single_desc">Detects payment notifications and announces them directly on this phone.</string>
-    <string name="mode_listener_title">Listener Phone (Cashier)</string>
-    <string name="mode_listener_short">Listener</string>
-    <string name="mode_listener_desc">Detects payment notifications on this phone and sends encrypted signals to the Speaker phone.</string>
+    <string name="mode_single_desc">Best for 1 phone: reads payment alerts and plays sound right on this device.</string>
+    <string name="mode_listener_title">Cashier Phone (Sender)</string>
+    <string name="mode_listener_short">Cashier</string>
+    <string name="mode_listener_desc">Reads incoming payment alerts on this phone and sends them to your Speaker phone.</string>
     <string name="mode_speaker_title">Speaker Phone (Receiver)</string>
     <string name="mode_speaker_short">Speaker</string>
-    <string name="mode_speaker_desc">Receives payment signals from the Listener phone over the internet and announces them without reading notifications.</string>
+    <string name="mode_speaker_desc">Placed at the counter or kitchen to announce payments sent from the Cashier phone.</string>
 
     <!-- Merchant Categories -->
     <string name="category_ewallet">E-Wallet</string>
@@ -42,12 +42,12 @@
     <string name="category_custom">Custom App</string>
 
     <!-- Filter Modes -->
-    <string name="filter_mode_strict_label">Strict Incoming Payment</string>
-    <string name="filter_mode_strict_desc">Must match incoming payment keywords, contain no promo/outgoing words, and include an amount.</string>
-    <string name="filter_mode_amount_label">Any Amount (Ignore Promos)</string>
-    <string name="filter_mode_amount_desc">Reads any notification that has a currency amount and no negative keywords.</string>
+    <string name="filter_mode_strict_label">Incoming Money Only (Recommended)</string>
+    <string name="filter_mode_strict_desc">Only announces when an incoming payment keyword and amount are found. Ignores promos.</string>
+    <string name="filter_mode_amount_label">Any Notification with Amount</string>
+    <string name="filter_mode_amount_desc">Announces any alert that includes a currency amount (excluding promos or outgoing transfers).</string>
     <string name="filter_mode_all_label">All App Notifications</string>
-    <string name="filter_mode_all_desc">Reads all notifications from this app (best for dedicated cashier apps).</string>
+    <string name="filter_mode_all_desc">Announces every alert from this app (best for dedicated cashier apps).</string>
 
     <!-- Chime Options -->
     <string name="chime_classic_label">Classic Bell</string>
@@ -185,19 +185,19 @@
     <string name="settings_audio_card">Audio &amp; Voice</string>
     <string name="settings_chime_on">Chime On</string>
     <string name="settings_chime_off">Chime Off</string>
-    <string name="settings_tts_row_title">TTS Voice</string>
-    <string name="settings_tts_disabled_sub">TTS voice disabled • Tap to configure</string>
-    <string name="settings_tts_default_sub">Default Voice • Tap to change</string>
+    <string name="settings_tts_row_title">Voice Announcer</string>
+    <string name="settings_tts_disabled_sub">Voice announcer is off • Tap to turn on</string>
+    <string name="settings_tts_default_sub">Standard Voice • Tap to customize</string>
     <string name="settings_play_voice_cd">Play Voice</string>
-    <string name="settings_speech_rate">Speech Rate</string>
-    <string name="settings_filter_system_card">Filter &amp; System</string>
-    <string name="settings_ignore_promo_title">Ignore Ongoing Notifications</string>
+    <string name="settings_speech_rate">Speech Speed</string>
+    <string name="settings_filter_system_card">Filters, Schedule &amp; Data</string>
+    <string name="settings_ignore_promo_title">Promo &amp; Duplicate Filter</string>
     <string name="settings_min_amount_sub">Min. amount %1$s</string>
-    <string name="settings_dedup_sub">Anti-duplicate %1$ds • Tap to configure</string>
-    <string name="settings_permissions_title">Permissions &amp; Battery Optimization</string>
+    <string name="settings_dedup_sub">Prevent double alerts (%1$ds) • Tap to set</string>
+    <string name="settings_permissions_title">App Permissions &amp; Battery</string>
     <string name="settings_permissions_all_ok">All permissions active</string>
     <string name="settings_permissions_needs_attention">Some permissions need attention</string>
-    <string name="settings_relay_title">2-Phone Relay (MQTT)</string>
+    <string name="settings_relay_title">Connect 2 Phones</string>
     <string name="settings_relay_connected">Connected • %1$s</string>
     <string name="settings_relay_connecting">Connecting • %1$s</string>
     <string name="settings_relay_disconnected">Room %1$s • %2$s</string>
@@ -207,15 +207,15 @@
     <string name="settings_custom_chime_selected">Custom chime selected</string>
 
     <!-- Voice Settings Sheet -->
-    <string name="voice_sheet_title">Voice &amp; Announcement Settings</string>
-    <string name="voice_enable_tts_title">Enable TTS Voice</string>
-    <string name="voice_enable_tts_sub">Announce merchant name and payment amount.</string>
-    <string name="voice_custom_chime_title">Custom Chime File (MP3 / WAV)</string>
+    <string name="voice_sheet_title">Voice &amp; Phrase Settings</string>
+    <string name="voice_enable_tts_title">Read Amount Out Loud</string>
+    <string name="voice_enable_tts_sub">Speak the app name and received payment amount.</string>
+    <string name="voice_custom_chime_title">Custom Chime File (MP3 / WAV / M4A)</string>
     <string name="voice_custom_chime_set">File selected • Tap to change</string>
     <string name="voice_custom_chime_pick">Choose from device storage</string>
-    <string name="voice_characters_title">TTS Voice Characters (%1$d)</string>
+    <string name="voice_characters_title">Choose Voice Style (%1$d)</string>
     <string name="voice_download_voices">Download Voices</string>
-    <string name="voice_default_empty">Using device default TTS voice.</string>
+    <string name="voice_default_empty">Using your phone\'s default voice.</string>
     <string name="voice_preview_cd">Preview Voice</string>
     <string name="voice_speech_style">Announcement Style</string>
     <string name="voice_preset_formal">Formal</string>
@@ -223,8 +223,8 @@
     <string name="voice_preset_friendly">Friendly</string>
     <string name="voice_preset_amount_only">Amount Only</string>
     <string name="voice_preset_with_sender">With Sender</string>
-    <string name="voice_template_label">Speech Template</string>
-    <string name="voice_template_hint">Use {merchant}, {amount}, and {sender}</string>
+    <string name="voice_template_label">Spoken Phrase</string>
+    <string name="voice_template_hint">Tips: use {merchant}, {amount}, and {sender}</string>
     <string name="voice_repeat_title">Repeat Announcement</string>
     <string name="voice_repeat_sub">Announce each incoming payment once or twice.</string>
     <string name="voice_repeat_1x">1x</string>
@@ -236,19 +236,19 @@
     <string name="voice_pause_media_sub">Pause active music or video players while the payment sound plays, then resume afterward.</string>
 
     <!-- Filter Settings Sheet -->
-    <string name="filter_sheet_title">Notification Filter &amp; Anti-Duplicate</string>
-    <string name="filter_ongoing_title">Ignore Ongoing Notifications</string>
-    <string name="filter_ongoing_sub">Prevents ongoing/persistent notifications from being read as payments.</string>
+    <string name="filter_sheet_title">Filters &amp; Duplicate Guard</string>
+    <string name="filter_ongoing_title">Ignore Persistent Notifications</string>
+    <string name="filter_ongoing_sub">Prevents sticky status notifications from being read as payments.</string>
     <string name="filter_min_amount_label">Minimum Amount (Rp)</string>
-    <string name="filter_dedup_window">Anti-Duplicate Window: %1$d seconds</string>
+    <string name="filter_dedup_window">Duplicate Guard Delay: %1$d seconds</string>
 
     <!-- Relay Broker Sheet -->
-    <string name="relay_sheet_title">2-Phone Relay &amp; MQTT Broker</string>
-    <string name="relay_device_name">This Device Name</string>
-    <string name="relay_local_sound_title">Also Play on Listener Phone</string>
-    <string name="relay_local_sound_sub">While in Listener mode, still play local audio in addition to sending to Speaker phone.</string>
-    <string name="relay_custom_broker_title">Use Custom MQTT Broker</string>
-    <string name="relay_custom_broker_sub">Defaults to broker.emqx.io (TLS) with AES-256-GCM encryption.</string>
+    <string name="relay_sheet_title">2-Phone Connection Settings</string>
+    <string name="relay_device_name">This Phone Name</string>
+    <string name="relay_local_sound_title">Also Play on Cashier Phone</string>
+    <string name="relay_local_sound_sub">Play sound on this Cashier phone too, in addition to the Speaker phone.</string>
+    <string name="relay_custom_broker_title">Use Custom Server (Advanced)</string>
+    <string name="relay_custom_broker_sub">Keep off to use the built-in encrypted server.</string>
     <string name="relay_broker_host">Broker Host</string>
     <string name="relay_broker_port">Port</string>
     <string name="relay_broker_tls">TLS</string>
@@ -340,9 +340,9 @@
 
     <!-- About & Privacy -->
     <string name="settings_about_title">About &amp; Privacy</string>
-    <string name="settings_about_sub">Version %1$s • Local-first &amp; E2E encrypted</string>
+    <string name="settings_about_sub">Version %1$s • Stored safely on your phone</string>
     <string name="about_sheet_title">About dentinq &amp; Privacy</string>
-    <string name="about_privacy_body">dentinq reads payment notifications locally on your device solely to announce incoming amounts. No notification data is sent to analytics or central servers.\n\nIn 2-Phone Relay mode, transaction payloads are end-to-end encrypted (PBKDF2 + AES-256-GCM) with your Room ID &amp; PIN.</string>
+    <string name="about_privacy_body">dentinq reads payment notifications only on your phone to announce incoming amounts. No transaction data is sent to our servers.\n\nIf you use 2-Phone Connection, payment data is automatically encrypted using your ROOM &amp; PIN code.</string>
     <string name="about_replay_onboarding">View Setup Guide</string>
 
     <!-- Onboarding -->
@@ -351,19 +351,19 @@
     <string name="onboarding_finish">Start Using dentinq</string>
     <string name="onboarding_step_label">Step %1$d of 3</string>
     <string name="onboarding_step1_title">Welcome to dentinq</string>
-    <string name="onboarding_step1_desc">Choose your preferred language and how you want to use dentinq.</string>
-    <string name="onboarding_step2_title">Notification Access</string>
-    <string name="onboarding_step2_desc">Grant Notification Access so dentinq can detect incoming payment notifications locally. Your data never leaves your device unless you use 2-Phone Relay.</string>
+    <string name="onboarding_step1_desc">Choose your language and how you want to use dentinq in your store.</string>
+    <string name="onboarding_step2_title">Notification Permission</string>
+    <string name="onboarding_step2_desc">Allow dentinq to read notifications so incoming payments can be announced right away. Your data stays on your phone.</string>
     <string name="onboarding_notif_granted">Notification Access is Active</string>
-    <string name="onboarding_notif_missing">Grant Notification Access</string>
+    <string name="onboarding_notif_missing">Allow Notification Access</string>
     <string name="onboarding_step3_title">You\'re Ready!</string>
-    <string name="onboarding_step3_desc">Activate your payment apps in the Apps tab, then press Test Sound on Home to verify audio.</string>
+    <string name="onboarding_step3_desc">Turn on your payment apps in the Apps tab, then tap Test Sound on Home.</string>
 
     <!-- Backup & Restore -->
-    <string name="settings_backup_title">Backup &amp; Restore</string>
+    <string name="settings_backup_title">Backup &amp; Move Phone</string>
     <string name="settings_backup_sub">Save or restore settings &amp; history</string>
-    <string name="backup_sheet_title">Backup &amp; Restore</string>
-    <string name="backup_sheet_desc">Back up all merchant rules, audio, relay pairing, and transaction history into a compact file to move to another device.</string>
+    <string name="backup_sheet_title">Backup &amp; Move Phone</string>
+    <string name="backup_sheet_desc">Save all app rules, sound settings, days off, and transaction history into 1 file (.dentiq) to move to a new phone.</string>
     <string name="backup_summary_stats">%1$d merchant rules • %2$d transactions</string>
     <string name="backup_btn_create">Create Backup (.dentiq)</string>
     <string name="backup_btn_restore">Restore from Backup</string>
