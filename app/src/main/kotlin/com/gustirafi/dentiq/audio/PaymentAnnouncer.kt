@@ -7,6 +7,7 @@ import android.media.AudioManager
 import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Bundle
+import android.os.PowerManager
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
@@ -76,6 +77,12 @@ class PaymentAnnouncer(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val queue = Channel<AnnouncementRequest>(Channel.UNLIMITED)
     private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+    private val powerManager = context.getSystemService(Context.POWER_SERVICE) as PowerManager
+    private val playbackWakeLock: PowerManager.WakeLock by lazy {
+        powerManager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "dentinq:PlaybackWakeLock").apply {
+            setReferenceCounted(false)
+        }
+    }
 
     private val _ttsStatus = MutableStateFlow<TtsStatus>(TtsStatus.Initializing)
     val ttsStatus: StateFlow<TtsStatus> = _ttsStatus.asStateFlow()
@@ -91,6 +98,7 @@ class PaymentAnnouncer(
     private val pendingUtterances = mutableMapOf<String, CompletableDeferred<Unit>>()
 
     private val previewGeneration = AtomicInteger(0)
+    private val pendingWakeItems = AtomicInteger(0)
     private var activePlayer: MediaPlayer? = null
     private var activeContinuation: (() -> Unit)? = null
 
@@ -130,13 +138,34 @@ class PaymentAnnouncer(
             fallbackBody = event.rawText,
             senderName = event.senderName
         )
-        queue.trySend(
-            AnnouncementRequest(
-                text = text,
-                eventId = event.eventId,
-                playingLabel = "${event.merchantName} ${event.formattedAmount}".trim()
-            )
-        )
+        acquireWakeLock()
+        pendingWakeItems.incrementAndGet()
+        if (!queue.trySend(
+                AnnouncementRequest(
+                    text = text,
+                    eventId = event.eventId,
+                    playingLabel = "${event.merchantName} ${event.formattedAmount}".trim()
+                )
+            ).isSuccess
+        ) {
+            pendingWakeItems.decrementAndGet()
+        }
+    }
+
+    private fun acquireWakeLock(timeoutMs: Long = 35_000L) {
+        runCatching {
+            playbackWakeLock.acquire(timeoutMs)
+        }.onFailure { err ->
+            Log.w(TAG, "Failed to acquire playback wake lock", err)
+        }
+    }
+
+    private fun releaseWakeLock() {
+        runCatching {
+            if (playbackWakeLock.isHeld) {
+                playbackWakeLock.release()
+            }
+        }
     }
 
     fun toggleReplayPayment(event: PaymentEvent, customTemplate: String? = null) {
@@ -271,7 +300,7 @@ class PaymentAnnouncer(
     }
 
     fun reinitializeTts() {
-        tts?.shutdown()
+        runCatching { tts?.shutdown() }
         tts = null
         initDeferred = CompletableDeferred()
         _ttsStatus.value = TtsStatus.Initializing
@@ -377,6 +406,7 @@ class PaymentAnnouncer(
             isTest = request.isPreview && !request.chimeOnly && !request.voiceOnly && request.eventId == null
         )
 
+        acquireWakeLock()
         val wasMediaPlaying = config.pauseOtherMedia && runCatching { audioManager.isMusicActive }.getOrDefault(false)
         val focusRequest = requestAudioFocus(config.pauseOtherMedia)
         val previousVolume = maybeBoostVolume(config)
@@ -409,6 +439,14 @@ class PaymentAnnouncer(
             abandonAudioFocus(focusRequest)
             restoreVolume(previousVolume)
             _playbackState.value = PlaybackState.Idle
+            if (request.eventId != null && !request.isPreview) {
+                if (pendingWakeItems.decrementAndGet() <= 0) {
+                    pendingWakeItems.set(0)
+                    releaseWakeLock()
+                }
+            } else if (pendingWakeItems.get() <= 0) {
+                releaseWakeLock()
+            }
         }
     }
 
@@ -505,6 +543,7 @@ class PaymentAnnouncer(
         if (option == ChimeSoundOption.CUSTOM && !customUri.isNullOrBlank()) {
             val customPlayer = runCatching {
                 MediaPlayer().apply {
+                    setWakeMode(context.applicationContext, PowerManager.PARTIAL_WAKE_LOCK)
                     setAudioAttributes(chimeAttrs)
                     setDataSource(context, Uri.parse(customUri))
                     prepare()
@@ -524,6 +563,7 @@ class PaymentAnnouncer(
             val afd = context.resources.openRawResourceFd(resId) ?: return@runCatching null
             afd.use { fd ->
                 MediaPlayer().apply {
+                    setWakeMode(context.applicationContext, PowerManager.PARTIAL_WAKE_LOCK)
                     setAudioAttributes(chimeAttrs)
                     setDataSource(fd.fileDescriptor, fd.startOffset, fd.length)
                     prepare()
@@ -533,10 +573,33 @@ class PaymentAnnouncer(
     }
 
     private suspend fun speakSuspending(text: String, config: AudioConfig, voiceName: String?) {
-        val ready = withTimeoutOrNull(3000L) { initDeferred.await() } ?: false
-        val engine = tts ?: return
+        var ready = withTimeoutOrNull(3000L) { initDeferred.await() } ?: false
+        if (!ready || tts == null) {
+            reinitializeTts()
+            ready = withTimeoutOrNull(4000L) { initDeferred.await() } ?: false
+        }
+        var engine = tts ?: return
         if (!ready) return
 
+        val utteranceId = UUID.randomUUID().toString()
+        if (!trySpeak(engine, text, config, voiceName, utteranceId)) {
+            Log.w(TAG, "TTS speak failed, reinitializing engine and retrying")
+            reinitializeTts()
+            val retryReady = withTimeoutOrNull(4000L) { initDeferred.await() } ?: false
+            engine = tts ?: return
+            if (!retryReady) return
+            val retryId = UUID.randomUUID().toString()
+            trySpeak(engine, text, config, voiceName, retryId)
+        }
+    }
+
+    private suspend fun trySpeak(
+        engine: TextToSpeech,
+        text: String,
+        config: AudioConfig,
+        voiceName: String?,
+        utteranceId: String
+    ): Boolean {
         if (!voiceName.isNullOrBlank()) {
             val targetVoice = runCatching {
                 engine.voices?.firstOrNull { it.name == voiceName }
@@ -548,7 +611,6 @@ class PaymentAnnouncer(
             engine.language = Locale("id", "ID")
         }
 
-        val utteranceId = UUID.randomUUID().toString()
         val done = CompletableDeferred<Unit>()
         pendingUtterances[utteranceId] = done
 
@@ -561,12 +623,13 @@ class PaymentAnnouncer(
         val result = engine.speak(text, TextToSpeech.QUEUE_FLUSH, params, utteranceId)
         if (result != TextToSpeech.SUCCESS) {
             pendingUtterances.remove(utteranceId)
-            return
+            return false
         }
         withTimeoutOrNull(12000L) {
             done.await()
         }
         pendingUtterances.remove(utteranceId)
+        return true
     }
 
     companion object {

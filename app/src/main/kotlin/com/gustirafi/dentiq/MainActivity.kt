@@ -80,6 +80,8 @@ import com.gustirafi.dentiq.data.MerchantRule
 import com.gustirafi.dentiq.data.PaymentEvent
 import com.gustirafi.dentiq.data.ThemeMode
 import com.gustirafi.dentiq.parser.PaymentNotificationParser
+import com.gustirafi.dentiq.service.ListenerForegroundService
+import com.gustirafi.dentiq.service.ListenerGuard
 import com.gustirafi.dentiq.service.SpeakerRelayService
 import com.gustirafi.dentiq.ui.i18n.ProvideAppLanguage
 import com.gustirafi.dentiq.ui.screens.AppsScreen
@@ -328,6 +330,14 @@ private fun PaySoundRootScreen(
                 listenerGranted = checkNotificationAccess()
                 postNotifGranted = checkPostNotificationPermission()
                 batteryIgnored = checkBatteryOptimizationIgnored()
+                if (listenerGranted && app.prefsRepo.appMode.value != AppMode.SPEAKER_ONLY) {
+                    if (!PaymentNotificationListener.isConnected.value) {
+                        ListenerGuard.requestRebindIfNeeded(context)
+                    }
+                    if (!ListenerForegroundService.isRunning.value) {
+                        runCatching { ListenerForegroundService.start(context) }
+                    }
+                }
                 if (app.announcer.ttsStatus.value !is TtsStatus.Ready) {
                     app.announcer.reinitializeTts()
                 }

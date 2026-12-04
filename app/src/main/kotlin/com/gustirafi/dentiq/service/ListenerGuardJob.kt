@@ -12,6 +12,9 @@ class ListenerGuardJob : JobService() {
         val mode = app?.prefsRepo?.appMode?.value ?: AppMode.SINGLE_DEVICE
         if (mode != AppMode.SPEAKER_ONLY) {
             ListenerGuard.requestRebindIfNeeded(this)
+            if (ListenerGuard.isNotificationListenerGranted(this) && !ListenerForegroundService.isRunning.value) {
+                runCatching { ListenerForegroundService.start(this) }
+            }
         } else {
             ListenerGuard.cancel(this)
         }

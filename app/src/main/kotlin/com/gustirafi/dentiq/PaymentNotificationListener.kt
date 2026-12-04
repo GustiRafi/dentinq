@@ -7,8 +7,35 @@ import android.util.Log
 import com.gustirafi.dentiq.data.AppMode
 import com.gustirafi.dentiq.data.DeliveryStatus
 import com.gustirafi.dentiq.parser.ParseResult
+import com.gustirafi.dentiq.service.ListenerForegroundService
+import com.gustirafi.dentiq.service.ListenerGuard
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 class PaymentNotificationListener : NotificationListenerService() {
+
+    override fun onListenerConnected() {
+        super.onListenerConnected()
+        _isConnected.value = true
+        Log.i(TAG, "NotificationListener connected")
+        val app = application as? PaySoundApplication ?: return
+        val mode = app.prefsRepo.appMode.value
+        if (mode != AppMode.SPEAKER_ONLY && !ListenerForegroundService.isRunning.value) {
+            runCatching { ListenerForegroundService.start(this) }
+                .onFailure { Log.w(TAG, "Failed to start ListenerForegroundService on connect", it) }
+        }
+    }
+
+    override fun onListenerDisconnected() {
+        super.onListenerDisconnected()
+        _isConnected.value = false
+        Log.w(TAG, "NotificationListener disconnected, requesting rebind")
+        val app = application as? PaySoundApplication
+        if (app?.prefsRepo?.appMode?.value != AppMode.SPEAKER_ONLY) {
+            ListenerGuard.requestRebindIfNeeded(this)
+        }
+    }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         if (sbn.packageName == packageName) return
@@ -79,5 +106,8 @@ class PaymentNotificationListener : NotificationListenerService() {
 
     companion object {
         private const val TAG = "PaySoundListener"
+
+        private val _isConnected = MutableStateFlow(false)
+        val isConnected: StateFlow<Boolean> = _isConnected.asStateFlow()
     }
 }

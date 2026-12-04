@@ -53,6 +53,11 @@
             android:foregroundServiceType="mediaPlayback" />
 
         <service
+            android:name=".service.ListenerForegroundService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+
+        <service
             android:name=".service.ListenerGuardJob"
             android:permission="android.permission.BIND_JOB_SERVICE"
             android:exported="false" />

@@ -306,6 +306,13 @@
     <string name="service_notif_disconnected">Disconnected • Waiting for network</string>
     <string name="service_notif_error">Relay error: %1$s</string>
 
+    <!-- Listener Foreground Service -->
+    <string name="listener_service_channel_name">Active Payment Listener</string>
+    <string name="listener_service_channel_desc">Keeps notification listener and payment sound active when the screen is off</string>
+    <string name="listener_service_notif_title">dentinq Active</string>
+    <string name="listener_service_notif_single">Single Device • Monitoring notifications &amp; ready to speak</string>
+    <string name="listener_service_notif_relay">Listener Mode • Monitoring &amp; forwarding to speaker</string>
+
     <!-- TTS Voices & Errors -->
     <string name="tts_voice_soft">Voice %1$d (Soft)</string>
     <string name="tts_voice_firm">Voice %1$d (Firm)</string>

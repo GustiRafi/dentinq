@@ -7,6 +7,7 @@ import com.gustirafi.dentiq.data.AppPreferencesRepository
 import com.gustirafi.dentiq.data.TransactionHistoryStore
 import com.gustirafi.dentiq.parser.PaymentNotificationParser
 import com.gustirafi.dentiq.relay.MqttRelayManager
+import com.gustirafi.dentiq.service.ListenerForegroundService
 import com.gustirafi.dentiq.service.ListenerGuard
 import com.gustirafi.dentiq.service.SpeakerRelayService
 import kotlinx.coroutines.CoroutineScope
@@ -61,14 +62,23 @@ class PaySoundApplication : Application() {
                             runCatching { SpeakerRelayService.stop(this@PaySoundApplication) }
                         }
                         relayManager.stop()
+                        if (ListenerGuard.isNotificationListenerGranted(this@PaySoundApplication)) {
+                            runCatching { ListenerForegroundService.start(this@PaySoundApplication) }
+                        }
                     }
                     AppMode.LISTENER_ONLY -> {
                         if (SpeakerRelayService.isRunning.value) {
                             runCatching { SpeakerRelayService.stop(this@PaySoundApplication) }
                         }
                         relayManager.start(subscribeToPayments = false)
+                        if (ListenerGuard.isNotificationListenerGranted(this@PaySoundApplication)) {
+                            runCatching { ListenerForegroundService.start(this@PaySoundApplication) }
+                        }
                     }
                     AppMode.SPEAKER_ONLY -> {
+                        if (ListenerForegroundService.isRunning.value) {
+                            runCatching { ListenerForegroundService.stop(this@PaySoundApplication) }
+                        }
                         if (relay.isPaired) {
                             runCatching { SpeakerRelayService.start(this@PaySoundApplication) }
                         } else {

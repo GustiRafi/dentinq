@@ -19,6 +19,8 @@ class ListenerBootReceiver : BroadcastReceiver() {
 
         if (mode == AppMode.SPEAKER_ONLY && app.prefsRepo.relayConfig.value.isPaired) {
             runCatching { SpeakerRelayService.start(context.applicationContext) }
+        } else if (mode != AppMode.SPEAKER_ONLY && ListenerGuard.isNotificationListenerGranted(context.applicationContext)) {
+            runCatching { ListenerForegroundService.start(context.applicationContext) }
         }
     }
 }
