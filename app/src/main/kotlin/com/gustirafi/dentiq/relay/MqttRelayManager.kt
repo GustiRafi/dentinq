@@ -18,8 +18,10 @@ import com.gustirafi.dentiq.data.RelayConnectionState
 import com.gustirafi.dentiq.data.TransactionHistoryStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -84,6 +86,7 @@ class MqttRelayManager(
     private val pendingOutbound = ArrayDeque<PaymentEvent>()
     private val recentInboundIds = LinkedHashMap<String, Long>()
     private var networkCallbackRegistered = false
+    private var presenceHeartbeatJob: Job? = null
 
     private val networkCallback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) {
@@ -269,9 +272,11 @@ class MqttRelayManager(
                     subscribeTopic(currentClient, paymentTopic(config))
                     subscribeTopic(currentClient, controlTopic(config))
                     publishSpeakerPresence(currentClient, config, activeClientId, online = true)
+                    startSpeakerPresenceHeartbeat(currentClient, config, activeClientId)
                 } else {
                     subscribeTopic(currentClient, presenceWildcardTopic(config))
                     subscribeAllBranchPresence(currentClient)
+                    requestSpeakerPresence(currentClient, config.roomId, config.pin)
                 }
                 flushPendingOutbound(config)
                 return@withLock
@@ -297,11 +302,13 @@ class MqttRelayManager(
                             subscribeTopic(newClient, paymentTopic(config))
                             subscribeTopic(newClient, controlTopic(config))
                             publishSpeakerPresence(newClient, config, clientId, online = true)
+                            startSpeakerPresenceHeartbeat(newClient, config, clientId)
                         } else {
                             _connectedSpeakers.value = emptyMap()
                             _branchSpeakers.value = emptyMap()
                             subscribeTopic(newClient, presenceWildcardTopic(config))
                             subscribeAllBranchPresence(newClient)
+                            requestSpeakerPresence(newClient, config.roomId, config.pin)
                         }
                         scope.launch { flushPendingOutbound(config) }
                     }
@@ -309,6 +316,8 @@ class MqttRelayManager(
                     override fun connectionLost(cause: Throwable?) {
                         if (client !== newClient) return
                         Log.w(TAG, "MQTT connection lost", cause)
+                        presenceHeartbeatJob?.cancel()
+                        presenceHeartbeatJob = null
                         _connectedSpeakers.value = emptyMap()
                         _branchSpeakers.value = emptyMap()
                         if (isDesiredConnected) {
@@ -487,10 +496,18 @@ class MqttRelayManager(
                 purpose = PayloadCrypto.PURPOSE_CONTROL
             )
             val action = JSONObject(decrypted).optString("action", "")
-            if (action == ACTION_REVOKE) {
-                Log.i(TAG, "Pairing revoked by listener for room ${config.roomId}")
-                prefsRepo.clearPairing()
-                _pairingRevokedEvents.tryEmit(Unit)
+            when (action) {
+                ACTION_REVOKE -> {
+                    Log.i(TAG, "Pairing revoked by listener for room ${config.roomId}")
+                    prefsRepo.clearPairing()
+                    _pairingRevokedEvents.tryEmit(Unit)
+                }
+                ACTION_PING -> {
+                    val currentClient = client
+                    if (currentClient != null && currentClient.isConnected) {
+                        publishSpeakerPresence(currentClient, config, activeClientId, online = true)
+                    }
+                }
             }
         }.onFailure { err ->
             Log.w(TAG, "Failed to process control payload: ${err.message}")
@@ -535,7 +552,48 @@ class MqttRelayManager(
             .filter { it.enabled && it.isPaired }
             .forEach { branch ->
                 subscribeTopic(mqttClient, presenceWildcardTopic(branch.roomId, branch.pin))
+                requestSpeakerPresence(mqttClient, branch.roomId, branch.pin)
             }
+    }
+
+    private fun startSpeakerPresenceHeartbeat(
+        mqttClient: MqttAsyncClient,
+        config: RelayConfig,
+        speakerClientId: String?
+    ) {
+        presenceHeartbeatJob?.cancel()
+        if (speakerClientId.isNullOrBlank()) return
+        presenceHeartbeatJob = scope.launch {
+            // Re-publish shortly after connect to win any late LWT race from a prior session
+            delay(2_000L)
+            while (isActive && client === mqttClient && mqttClient.isConnected && shouldSubscribe) {
+                publishSpeakerPresence(mqttClient, config, speakerClientId, online = true)
+                delay(PRESENCE_HEARTBEAT_INTERVAL_MS)
+            }
+        }
+    }
+
+    private fun requestSpeakerPresence(mqttClient: MqttAsyncClient, roomId: String, pin: String) {
+        if (roomId.isBlank() || pin.isBlank()) return
+        runCatching {
+            val plain = JSONObject().apply {
+                put("action", ACTION_PING)
+                put("ts", System.currentTimeMillis())
+            }.toString()
+            val envelope = PayloadCrypto.encrypt(
+                plainJson = plain,
+                roomId = roomId,
+                pin = pin,
+                purpose = PayloadCrypto.PURPOSE_CONTROL
+            )
+            val msg = MqttMessage(envelope.toByteArray(StandardCharsets.UTF_8)).apply {
+                qos = 0
+                isRetained = false
+            }
+            mqttClient.publish(controlTopic(roomId, pin), msg)
+        }.onFailure { err ->
+            Log.w(TAG, "Failed to request speaker presence", err)
+        }
     }
 
     private fun handleBranchPresenceMessage(branch: BranchChannel, speakerId: String, payloadBytes: ByteArray) {
@@ -627,6 +685,8 @@ class MqttRelayManager(
     }
 
     private fun cleanupClientOnly(publishOfflinePresence: Boolean) {
+        presenceHeartbeatJob?.cancel()
+        presenceHeartbeatJob = null
         val old = client
         val oldConfig = activeConfig
         val oldClientId = activeClientId
@@ -664,6 +724,8 @@ class MqttRelayManager(
     companion object {
         private const val TAG = "MqttRelayManager"
         private const val ACTION_REVOKE = "REVOKE"
+        private const val ACTION_PING = "PING"
+        private const val PRESENCE_HEARTBEAT_INTERVAL_MS = 45_000L
         private const val MAX_MESSAGE_AGE_MS = 10 * 60 * 1000L
         private const val MAX_PENDING_OUTBOUND = 20
 
