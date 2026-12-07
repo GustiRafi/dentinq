@@ -254,3 +254,11 @@ adb shell am start -n com.gustirafi.dentiq/.MainActivity
 - **Mode 2 HP (Relay) gagal terhubung**:
   1. Pastikan kedua HP memiliki koneksi internet aktif dan memakai build **dentinq v2** yang sama.
   2. Pastikan kode `ROOM:PIN` yang dimasukkan di HP Speaker identik dengan HP Listener, dan optimasi baterai dikecualikan di HP Speaker.
+
+---
+
+## Lisensi
+
+Proyek ini menggunakan **Source-Available Non-Resale License** ([LICENSE](LICENSE)):
+- **Gratis dipakai & dimodifikasi**: Bebas digunakan secara gratis (termasuk untuk operasional toko/UMKM) maupun dipelajari dan dimodifikasi.
+- **Dilarang dijual ulang**: Tidak boleh dijual kembali, disewakan, di-rebrand untuk dijual, atau dijadikan produk/layanan berbayar tanpa izin tertulis dari pemilik hak cipta (`GustiRafi`).
