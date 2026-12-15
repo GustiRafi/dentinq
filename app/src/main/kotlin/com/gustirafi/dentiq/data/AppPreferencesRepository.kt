@@ -118,13 +118,13 @@ class AppPreferencesRepository(context: Context) {
 
     fun setAppMode(mode: AppMode) {
         val previous = _appMode.value
-        prefs.edit().putString(KEY_APP_MODE, mode.name).apply()
-        _appMode.value = mode
         if (mode == AppMode.LISTENER_ONLY && !_relayConfig.value.isPaired) {
             generateNewPairing()
         } else if (mode == AppMode.SPEAKER_ONLY && previous != AppMode.SPEAKER_ONLY) {
             saveRelayConfig(_relayConfig.value.copy(roomId = "", pin = ""))
         }
+        prefs.edit().putString(KEY_APP_MODE, mode.name).apply()
+        _appMode.value = mode
     }
 
     fun toggleMerchant(ruleId: String, enabled: Boolean) {
@@ -206,19 +206,17 @@ class AppPreferencesRepository(context: Context) {
 
     fun applyPairingCode(rawCode: String): Result<RelayConfig> {
         val localized = appContext.withAppLanguage(_appLanguage.value)
-        val cleaned = rawCode.trim()
-        val parts = cleaned.split(":")
-        if (parts.size != 2) {
-            return Result.failure(IllegalArgumentException(localized.getString(R.string.pairing_error_format)))
+        return when (val parsed = PairingCodeParser.parse(rawCode)) {
+            PairingCodeParseResult.InvalidFormat ->
+                Result.failure(IllegalArgumentException(localized.getString(R.string.pairing_error_format)))
+            PairingCodeParseResult.TooShort ->
+                Result.failure(IllegalArgumentException(localized.getString(R.string.pairing_error_short)))
+            is PairingCodeParseResult.Valid -> {
+                val updated = _relayConfig.value.copy(roomId = parsed.roomId, pin = parsed.pin)
+                saveRelayConfig(updated)
+                Result.success(updated)
+            }
         }
-        val room = parts[0].trim().uppercase()
-        val pin = parts[1].trim()
-        if (room.length < 4 || pin.length < 4) {
-            return Result.failure(IllegalArgumentException(localized.getString(R.string.pairing_error_short)))
-        }
-        val updated = _relayConfig.value.copy(roomId = room, pin = pin)
-        saveRelayConfig(updated)
-        return Result.success(updated)
     }
 
     fun updateAudioConfig(transform: (AudioConfig) -> AudioConfig) {

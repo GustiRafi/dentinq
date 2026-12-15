@@ -264,7 +264,7 @@
     <string name="relay_status_disconnected">Terputus</string>
     <string name="relay_status_error">Gangguan</string>
     <string name="pairing_title">Sambungkan 2 HP</string>
-    <string name="pairing_sub_speaker">Masukkan kode dari HP Kasir untuk mulai menerima suara</string>
+    <string name="pairing_sub_speaker">Masukkan atau pindai kode dari HP Kasir untuk mulai menerima suara</string>
     <string name="pairing_sub_speaker_connected">Tersambung ke HP Kasir • Siap berbunyi</string>
     <string name="pairing_sub_listener">Masukkan kode ini di HP Speaker Anda</string>
     <string name="pairing_room_pin_label">KODE SAMBUNG (ROOM : PIN)</string>
@@ -288,6 +288,15 @@
     <string name="pairing_code_copied_short">Kode disalin</string>
     <string name="pairing_new_generated">Kode pairing baru dibuat</string>
     <string name="pairing_revoked_toast">Kode pairing diganti oleh Listener. Silakan masukkan kode baru.</string>
+    <string name="pairing_scan_qr">Scan QR</string>
+    <string name="pairing_scan_qr_cd">Pindai Kode QR</string>
+    <string name="pairing_scanner_title">Pindai QR Pairing</string>
+    <string name="pairing_scanner_hint">Arahkan kamera ke kode QR di HP Kasir</string>
+    <string name="pairing_scanner_invalid_qr">QR tidak valid. Pindai QR Pairing dari HP Kasir.</string>
+    <string name="pairing_scanner_camera_permission_denied">Izin kamera diperlukan untuk memindai QR code</string>
+    <string name="pairing_scanner_camera_error">Kamera tidak dapat dibuka. Silakan masukkan kode secara manual.</string>
+    <string name="pairing_scanner_torch_cd">Nyalakan/matikan lampu kilat</string>
+    <string name="pairing_scanner_close_cd">Tutup pemindai</string>
     <string name="simulate_dialog_title">Simulasi Pembayaran</string>
     <string name="simulate_dialog_desc">Uji suara bel &amp; TTS atau pengiriman ke HP Speaker (nominal simulasi tidak disimpan).</string>
     <string name="simulate_merchant_label">Merchant</string>

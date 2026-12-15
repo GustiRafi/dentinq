@@ -264,7 +264,7 @@
     <string name="relay_status_disconnected">Disconnected</string>
     <string name="relay_status_error">Error</string>
     <string name="pairing_title">2-Phone Pairing</string>
-    <string name="pairing_sub_speaker">Enter the pairing code from the Listener phone</string>
+    <string name="pairing_sub_speaker">Enter or scan the pairing code from the Listener phone</string>
     <string name="pairing_sub_speaker_connected">Connected to Listener • Ready to announce payments</string>
     <string name="pairing_sub_listener">Share this code with Speaker phones</string>
     <string name="pairing_room_pin_label">ROOM CODE : PIN</string>
@@ -288,6 +288,15 @@
     <string name="pairing_code_copied_short">Code copied</string>
     <string name="pairing_new_generated">New pairing code generated</string>
     <string name="pairing_revoked_toast">Pairing code was reset by Listener. Please enter the new code.</string>
+    <string name="pairing_scan_qr">Scan QR</string>
+    <string name="pairing_scan_qr_cd">Scan QR Code</string>
+    <string name="pairing_scanner_title">Scan Pairing QR</string>
+    <string name="pairing_scanner_hint">Point the camera at the QR code on the Listener phone</string>
+    <string name="pairing_scanner_invalid_qr">Invalid QR code. Scan the Pairing QR from the Listener phone.</string>
+    <string name="pairing_scanner_camera_permission_denied">Camera permission is required to scan QR codes</string>
+    <string name="pairing_scanner_camera_error">Unable to open camera. Please enter the code manually.</string>
+    <string name="pairing_scanner_torch_cd">Toggle flashlight</string>
+    <string name="pairing_scanner_close_cd">Close scanner</string>
     <string name="simulate_dialog_title">Simulate Payment</string>
     <string name="simulate_dialog_desc">Test chime &amp; TTS voice or sending to Speaker phone (simulated amount is not saved).</string>
     <string name="simulate_merchant_label">Merchant</string>

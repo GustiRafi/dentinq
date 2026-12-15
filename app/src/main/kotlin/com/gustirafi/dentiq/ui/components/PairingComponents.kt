@@ -1,8 +1,12 @@
 package com.gustirafi.dentiq.ui.components
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Color as AndroidColor
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -25,6 +29,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.QrCode2
+import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Speaker
 import androidx.compose.material3.Button
@@ -60,6 +65,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
 import com.gustirafi.dentiq.R
@@ -141,11 +147,54 @@ fun PairingSectionCard(
     val clipboard = LocalClipboardManager.current
     val extraColors = LocalPaySoundExtraColors.current
     var showQrDialog by remember { mutableStateOf(false) }
+    var showQrScanner by remember { mutableStateOf(false) }
+
+    val cameraPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            showQrScanner = true
+        } else {
+            Toast.makeText(
+                context,
+                context.getString(R.string.pairing_scanner_camera_permission_denied),
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
+    val openQrScanner = {
+        val hasPermission = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.CAMERA
+        ) == PackageManager.PERMISSION_GRANTED
+        if (hasPermission) {
+            showQrScanner = true
+        } else {
+            cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+        }
+    }
 
     val isConnected = connectionState is RelayConnectionState.Connected
     var isEditingSpeakerCode by remember { mutableStateOf(false) }
     var speakerCodeInput by remember(relayConfig.pairingCode) { mutableStateOf(relayConfig.pairingCode) }
     var speakerCodeError by remember { mutableStateOf<String?>(null) }
+
+    val applyAndConnect: (String) -> Unit = { code ->
+        onApplyPairingCode(code)
+            .onSuccess {
+                speakerCodeInput = it.pairingCode
+                speakerCodeError = null
+                isEditingSpeakerCode = false
+                onReconnect()
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.pairing_updated),
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+            .onFailure { speakerCodeError = it.message }
+    }
 
     CleanCard(modifier = Modifier.fillMaxWidth()) {
         Column(
@@ -369,6 +418,15 @@ fun PairingSectionCard(
                         placeholder = { Text("PS-8F3K9A:482910") },
                         singleLine = true,
                         isError = speakerCodeError != null,
+                        trailingIcon = {
+                            IconButton(onClick = openQrScanner) {
+                                Icon(
+                                    imageVector = Icons.Default.QrCodeScanner,
+                                    contentDescription = stringResource(R.string.pairing_scan_qr_cd),
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        },
                         shape = RoundedCornerShape(14.dp),
                         colors = TextFieldDefaults.colors(
                             focusedContainerColor = MaterialTheme.colorScheme.surface,
@@ -416,23 +474,28 @@ fun PairingSectionCard(
                             ) {
                                 Text(stringResource(R.string.action_cancel))
                             }
+                        } else {
+                            OutlinedButton(
+                                enabled = !isConnecting,
+                                onClick = openQrScanner,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(
+                                    Icons.Default.QrCodeScanner,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = stringResource(R.string.pairing_scan_qr),
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
                         }
                         Button(
                             enabled = speakerCodeInput.isNotBlank() && !isConnecting,
-                            onClick = {
-                                onApplyPairingCode(speakerCodeInput)
-                                    .onSuccess {
-                                        speakerCodeError = null
-                                        isEditingSpeakerCode = false
-                                        onReconnect()
-                                        Toast.makeText(
-                                            context,
-                                            context.getString(R.string.pairing_updated),
-                                            Toast.LENGTH_SHORT
-                                        ).show()
-                                    }
-                                    .onFailure { speakerCodeError = it.message }
-                            },
+                            onClick = { applyAndConnect(speakerCodeInput) },
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.weight(1f)
                         ) {
@@ -523,6 +586,16 @@ fun PairingSectionCard(
                 }
             }
         }
+    }
+
+    if (showQrScanner) {
+        QrScannerDialog(
+            onCodeScanned = { scannedCode ->
+                showQrScanner = false
+                applyAndConnect(scannedCode)
+            },
+            onDismiss = { showQrScanner = false }
+        )
     }
 }
 
