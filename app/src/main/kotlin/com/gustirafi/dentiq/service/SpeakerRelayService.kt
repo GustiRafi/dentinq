@@ -47,10 +47,6 @@ class SpeakerRelayService : Service() {
         }
 
         val app = application as PaySoundApplication
-        if (!app.prefsRepo.relayConfig.value.isPaired) {
-            stopSelfCleanly()
-            return START_NOT_STICKY
-        }
         val notification = buildNotification(app.relayManager.connectionState.value, app.prefsRepo.relayConfig.value.roomId)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -61,6 +57,13 @@ class SpeakerRelayService : Service() {
             )
         } else {
             startForeground(NOTIFICATION_ID, notification)
+        }
+
+        if (!app.prefsRepo.relayConfig.value.isPaired ||
+            app.prefsRepo.appMode.value != com.gustirafi.dentiq.data.AppMode.SPEAKER_ONLY
+        ) {
+            stopSelfCleanly()
+            return START_NOT_STICKY
         }
 
         _isRunning.value = true
@@ -82,6 +85,10 @@ class SpeakerRelayService : Service() {
     }
 
     override fun onDestroy() {
+        val app = application as? PaySoundApplication
+        if (app != null && app.prefsRepo.appMode.value == com.gustirafi.dentiq.data.AppMode.SPEAKER_ONLY) {
+            app.relayManager.stop()
+        }
         _isRunning.value = false
         stateJob?.cancel()
         serviceScope.cancel()
@@ -160,10 +167,8 @@ class SpeakerRelayService : Service() {
         }
 
         fun stop(context: Context) {
-            val intent = Intent(context, SpeakerRelayService::class.java).apply {
-                action = ACTION_STOP
-            }
-            context.startService(intent)
+            val intent = Intent(context, SpeakerRelayService::class.java)
+            context.stopService(intent)
         }
     }
 }
