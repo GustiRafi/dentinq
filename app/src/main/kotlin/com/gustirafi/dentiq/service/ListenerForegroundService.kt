@@ -53,11 +53,6 @@ class ListenerForegroundService : Service() {
 
         val app = application as PaySoundApplication
         val mode = app.prefsRepo.appMode.value
-        if (mode == AppMode.SPEAKER_ONLY || !ListenerGuard.isNotificationListenerGranted(this)) {
-            stopSelfCleanly()
-            return START_NOT_STICKY
-        }
-
         val notification = buildNotification(mode)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(
@@ -67,6 +62,11 @@ class ListenerForegroundService : Service() {
             )
         } else {
             startForeground(NOTIFICATION_ID, notification)
+        }
+
+        if (mode == AppMode.SPEAKER_ONLY || !ListenerGuard.isNotificationListenerGranted(this)) {
+            stopSelfCleanly()
+            return START_NOT_STICKY
         }
 
         _isRunning.value = true
@@ -158,10 +158,8 @@ class ListenerForegroundService : Service() {
         }
 
         fun stop(context: Context) {
-            val intent = Intent(context, ListenerForegroundService::class.java).apply {
-                action = ACTION_STOP
-            }
-            context.startService(intent)
+            val intent = Intent(context, ListenerForegroundService::class.java)
+            context.stopService(intent)
         }
     }
 }
