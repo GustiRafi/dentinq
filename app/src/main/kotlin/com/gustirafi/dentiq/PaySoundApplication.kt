@@ -70,7 +70,11 @@ class PaySoundApplication : Application() {
                         if (SpeakerRelayService.isRunning.value) {
                             runCatching { SpeakerRelayService.stop(this@PaySoundApplication) }
                         }
-                        relayManager.start(subscribeToPayments = false)
+                        if (relay.isPaired) {
+                            relayManager.start(subscribeToPayments = false)
+                        } else {
+                            relayManager.stop()
+                        }
                         if (ListenerGuard.isNotificationListenerGranted(this@PaySoundApplication)) {
                             runCatching { ListenerForegroundService.start(this@PaySoundApplication) }
                         }
